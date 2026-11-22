@@ -1,4 +1,5 @@
-# Perdidos & Achados em Docker: nginx → web (PHP) → MariaDB Galera (3 nós), mais backup, ia, controlo e autoheal.
+# Perdidos & Achados em Docker: nginx → frontend (site) e api (PHP) → MariaDB Galera (3 nós),
+# mais backup, ia, controlo e autoheal.
 # Arrancar: cp .env.example .env  e  docker compose up -d --build   ·   Abrir: http://localhost:8080
 # Se o cluster não voltar sozinho: sh docker/galera/recuperar-cluster.sh
 
@@ -82,11 +83,32 @@ services:
     ports:
       - "3309:3306"
 
-  # A aplicação (PHP). Sessões e fotos estão na base de dados, por isso pode ter várias réplicas.
-  web:
-    build: ./docker/web
-    image: perdidos-achados-web
-    hostname: web
+  # O site: só ficheiros estáticos (HTML, CSS, JS), servidos por um nginx próprio.
+  frontend:
+    image: nginx:1.28-alpine
+    hostname: frontend
+    restart: unless-stopped
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./docker/frontend:/etc/nginx/conf.d:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/frontend-health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    labels:
+      autoheal: "true"
+    deploy:
+      resources:
+        limits:
+          memory: 32m
+    logging: *logs
+
+  # A API (PHP). Sessões e fotos estão na base de dados, por isso pode ter várias réplicas.
+  api:
+    build: ./docker/api
+    image: perdidos-achados-api
+    hostname: api
     restart: unless-stopped
     environment:
       # O PHP usa o primeiro nó sincronizado desta lista (backend/config/database.php).
@@ -97,7 +119,6 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD no ficheiro .env}
       CODIGO_SEGREDO: ${CODIGO_SEGREDO:?Define CODIGO_SEGREDO no ficheiro .env}
     volumes:
-      - ./frontend:/var/www/frontend:ro
       - ./backend:/var/www/backend:ro
     depends_on:
       - galera1
@@ -144,7 +165,8 @@ services:
       # A pasta inteira (e não só o ficheiro): editar o nginx.conf não quebra a montagem.
       - ./docker/nginx:/etc/nginx/conf.d:ro
     depends_on:
-      - web
+      - frontend
+      - api
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/nginx-health"]
       interval: 15s
@@ -188,7 +210,7 @@ services:
     restart: unless-stopped
     command: ["python", "-u", "/app/servidor.py"]
     environment:
-      CONTROLO_SERVICOS: galera1,galera2,galera3,web,backup
+      CONTROLO_SERVICOS: galera1,galera2,galera3,api,frontend,backup
       # Árbitro: reativa o cluster no nó que sobrou se os outros estiverem parados há este tempo (s).
       ARBITRO_NOS: galera1,galera2,galera3
       ARBITRO_ESPERA: 15

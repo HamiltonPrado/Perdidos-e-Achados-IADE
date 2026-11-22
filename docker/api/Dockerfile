@@ -1,9 +1,9 @@
-# Contentor «web»: Apache + PHP 8.4 a servir o frontend e a API (/api).
-# O código não é copiado para a imagem: o docker-compose.yml monta as pastas frontend/ e
-# backend/, por isso as alterações aparecem sem reconstruir a imagem.
+# Contentor «api»: Apache + PHP 8.4 só com a API (/api). O site está no contentor «frontend».
+# O código não é copiado para a imagem: o docker-compose.yml monta a pasta backend/,
+# por isso as alterações aparecem sem reconstruir a imagem.
 FROM php:8.4-apache
 
-# Extensão do MySQL para o PDO; mod_headers para o frontend/.htaccess (Cache-Control);
+# Extensão do MySQL para o PDO; mod_headers para os cabeçalhos;
 # mod_remoteip para os logs mostrarem o IP do browser e não o do nginx.
 RUN docker-php-ext-install pdo_mysql \
     && a2enmod headers remoteip

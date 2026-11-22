@@ -16,7 +16,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 SOCKET_DOCKER = "/var/run/docker.sock"
-PERMITIDOS = [s.strip() for s in os.environ.get("CONTROLO_SERVICOS", "galera1,galera2,galera3,web,backup").split(",") if s.strip()]
+PERMITIDOS = [s.strip() for s in os.environ.get("CONTROLO_SERVICOS", "galera1,galera2,galera3,api,frontend,backup").split(",") if s.strip()]
 NOS_GALERA = [s.strip() for s in os.environ.get("ARBITRO_NOS", "galera1,galera2,galera3").split(",") if s.strip()]
 ARBITRO_ESPERA = int(os.environ.get("ARBITRO_ESPERA", "15"))
 ARBITRO = {"ativo": bool(NOS_GALERA), "ultima_decisao": None}
@@ -28,7 +28,7 @@ ACOES = {
 }
 # Nestes serviços o «crash» termina o processo principal por dentro, como uma avaria real:
 # assim o restart: unless-stopped volta a arrancá-lo (um docker kill conta como paragem manual).
-CRASH_INTERNO = {"web"}
+CRASH_INTERNO = {"api", "frontend"}
 
 
 class LigacaoUnix(http.client.HTTPConnection):
@@ -227,7 +227,7 @@ class Pedido(BaseHTTPRequestHandler):
         erro = dados.get("message") if isinstance(dados, dict) else str(dados)
         return self.responder(409, {"erro": f"O Docker recusou: {erro}"})
 
-    # GET /logs?servico=web&linhas=200 — só lê; qualquer serviço deste projeto.
+    # GET /logs?servico=api&linhas=200 — só lê; qualquer serviço deste projeto.
     def logs(self, parametros):
         servico = (parametros.get("servico") or [""])[0]
         try:

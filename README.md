@@ -27,7 +27,7 @@ Docente: Rui Miguel Pascoal
 | Backend | PHP 8 com uma API REST (`/api`), sessões e proteção CSRF |
 | Base de dados | MariaDB 11.4 em cluster Galera (3 nós) |
 | IA | Python com `sentence-transformers` (correspondências entre perdidos e achados) |
-| Infraestrutura | Docker Compose, nginx, backups automáticos e autoheal |
+| Infraestrutura | Docker Compose, nginx, frontend e API em contentores separados, backups automáticos e autoheal |
 
 
 ### Com Docker
@@ -58,7 +58,7 @@ O modelo de faltas é de **paragem com recuperação**: um componente pode parar
 | Cai 1 nó da BD | Os outros 2 têm maioria e continuam; a API passa a usar outro nó |
 | Caem 2 nós | O árbitro (`controlo`) reativa o nó que resta em ~15 s |
 | Param os 3 nós | Ao voltarem, o nó mais atualizado refunda o cluster |
-| `web` ou `nginx` doente | O `autoheal` reinicia o contentor |
+| `api`, `frontend` ou `nginx` doente | O `autoheal` reinicia o contentor |
 | Contentor termina | Volta a arrancar sozinho (`restart`) |
 | Dados corrompidos | Repor a última cópia de `./backups` |
 
@@ -102,7 +102,7 @@ O contentor `ia` corre o [`ia/worker.py`](ia/worker.py):
 | `backend/` | API em PHP: rotas, controladores, modelos e configuração |
 | `backend/database/` | Esquema da base de dados e migrações |
 | `ia/` | Worker de IA em Python |
-| `docker/` | Configuração de cada contentor (nginx, web, galera, backup, controlo) |
+| `docker/` | Configuração de cada contentor (nginx, frontend, api, galera, backup, controlo) |
 | `docs/` | Contrato da API, diagramas e mockups |
 | `backups/` | Cópias automáticas da base de dados |
 

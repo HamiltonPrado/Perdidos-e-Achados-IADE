@@ -10,9 +10,10 @@ flowchart TB
 
     subgraph APP["Aplicação"]
         direction LR
-        WB["web<br/>PHP · site + API"]
+        FE["frontend<br/>nginx · site"]
+        API["api<br/>PHP · API REST"]
         IA["ia<br/>sugestões"]
-        WB ~~~ IA
+        FE ~~~ API ~~~ IA
     end
 
     subgraph GAL["Cluster MariaDB Galera"]
@@ -28,8 +29,10 @@ flowchart TB
         BK ~~~ CT ~~~ AH
     end
 
-    NG --> APP
-    APP --> GAL
+    NG -- "/" --> FE
+    NG -- "/api/" --> API
+    API --> GAL
+    IA --> GAL
     APOIO -.-> GAL
 
     classDef entrada fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
@@ -37,7 +40,7 @@ flowchart TB
     classDef dados fill:#fef3c7,stroke:#d97706,color:#78350f
     classDef apoio fill:#f3f4f6,stroke:#9ca3af,color:#374151
     class U,NG entrada
-    class WB,IA app
+    class FE,API,IA app
     class G1,G2,G3 dados
     class BK,CT,AH apoio
     style APP fill:#f9fafb,stroke:#d1d5db,color:#374151
@@ -47,8 +50,9 @@ flowchart TB
 
 | Nó | Função |
 |---|---|
-| nginx | Única porta de entrada; passa os pedidos ao web. |
-| web | Site e API REST em PHP. Não guarda estado (sessões e fotos estão na BD). |
+| nginx | Única porta de entrada: `/api/` vai para a api, o resto para o frontend. |
+| frontend | O site (HTML, CSS, JS) servido por um nginx próprio. Não fala com a base de dados. |
+| api | API REST em PHP. Não guarda estado (sessões e fotos estão na BD). |
 | ia | Compara perdidos com achados e grava as sugestões. |
 | galera1, galera2, galera3 | Três nós da base de dados, cada um com uma cópia completa dos dados. |
 | backup · controlo · autoheal | Cópias de hora a hora · árbitro do cluster · reinicia contentores doentes. |
