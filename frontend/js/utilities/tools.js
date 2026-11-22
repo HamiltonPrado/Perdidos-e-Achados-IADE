@@ -38,6 +38,89 @@ export function esc(texto) {
   })[c]);
 }
 
+// Link «Saltar para o conteúdo» (primeiro Tab da página): passa o menu e vai direto ao <main>.
+export function prepararSaltarConteudo() {
+  const main = document.querySelector('main');
+  if (!main || document.querySelector('.saltar')) return;
+  // Nome próprio: várias páginas já usam id="conteudo" dentro do <main>.
+  if (!main.id) main.id = 'conteudo-principal';
+  main.tabIndex = -1;
+  const link = document.createElement('a');
+  link.className = 'saltar';
+  link.href = `#${main.id}`;
+  link.textContent = 'Saltar para o conteúdo';
+  document.body.prepend(link);
+}
+
+// Esqueletos: a forma do conteúdo enquanto carrega (evita que a página salte quando chega).
+export function esqueletoCartoes(quantos = 6) {
+  const cartao = `
+    <div class="cartao cartao--esqueleto" aria-hidden="true">
+      <div class="cartao__foto esqueleto"></div>
+      <div class="cartao__corpo">
+        <span class="esqueleto esqueleto--texto esqueleto--titulo"></span>
+        <span class="esqueleto esqueleto--texto esqueleto--curto"></span>
+        <span class="esqueleto esqueleto--texto esqueleto--mini"></span>
+      </div>
+    </div>`;
+  return `<span class="so-leitor" role="status">A carregar…</span>${cartao.repeat(quantos)}`;
+}
+
+export function esqueletoLinhas(quantos = 3) {
+  const linha = `
+    <div class="esqueleto-linha" aria-hidden="true">
+      <span class="esqueleto esqueleto--foto"></span>
+      <span class="esqueleto-linha__texto">
+        <span class="esqueleto esqueleto--texto esqueleto--mini"></span>
+        <span class="esqueleto esqueleto--texto esqueleto--titulo"></span>
+        <span class="esqueleto esqueleto--texto esqueleto--curto"></span>
+      </span>
+    </div>`;
+  return `<div class="esqueleto-lista"><span class="so-leitor" role="status">A carregar…</span>${linha.repeat(quantos)}</div>`;
+}
+
+// Campo a que pertence uma mensagem de erro: o do mesmo .grupo ou, nas fotos, o da zona
+// de upload que vem antes da mensagem.
+function campoDoErro(erro) {
+  const grupo = erro.closest('.grupo');
+  if (grupo) return grupo.querySelector('input:not([type=hidden]), select, textarea');
+  for (let antes = erro.previousElementSibling; antes; antes = antes.previousElementSibling) {
+    const campo = antes.matches('input, select, textarea') ? antes : antes.querySelector('input, select, textarea');
+    if (campo) return campo;
+  }
+  return null;
+}
+
+function sincronizarErro(erro) {
+  const campo = campoDoErro(erro);
+  if (!campo) return;
+  const ids = new Set((campo.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
+  if (erro.hidden) ids.delete(erro.id); else ids.add(erro.id);
+  if (ids.size) campo.setAttribute('aria-describedby', [...ids].join(' '));
+  else campo.removeAttribute('aria-describedby');
+
+  // Inválido enquanto houver alguma mensagem de erro visível ligada ao campo.
+  const invalido = [...ids].some((id) => {
+    const el = document.getElementById(id);
+    return el && el.classList.contains('erro') && !el.hidden;
+  });
+  if (invalido) campo.setAttribute('aria-invalid', 'true');
+  else campo.removeAttribute('aria-invalid');
+}
+
+// Liga cada mensagem de erro (.erro) ao seu campo enquanto está visível: o leitor de ecrã
+// lê o erro ao chegar ao campo (aria-describedby) e anuncia-o como inválido (aria-invalid).
+// O erro geral do formulário (role="alert") já é anunciado sozinho e fica de fora.
+export function ligarErrosAosCampos() {
+  if (window.__errosLigados) return;
+  window.__errosLigados = true;
+  const ehErroDeCampo = (el) => el.matches?.('.erro[id]:not([role="alert"])');
+  document.querySelectorAll('.erro[id]:not([role="alert"])').forEach(sincronizarErro);
+  new MutationObserver((mudancas) => {
+    mudancas.forEach((m) => { if (ehErroDeCampo(m.target)) sincronizarErro(m.target); });
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+}
+
 export function lerParametro(nome) {
   return new URLSearchParams(window.location.search).get(nome);
 }

@@ -1,6 +1,3 @@
-// Só o perfil (userService) ainda funciona sem backend: não há rota para editar a conta.
-export const USAR_MOCKS = true;
-
 import { logout } from '../utilities/auth.js';
 import { url, caminhoAtual } from '../utilities/caminhos.js';
 

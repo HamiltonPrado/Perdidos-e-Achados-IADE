@@ -2,12 +2,13 @@ import { url } from '../utilities/caminhos.js';
 import { authService } from '../services/authService.js';
 import { api } from '../services/api.js';
 import { isLoggedIn, isAdmin, logout, EMAIL_IADE } from '../utilities/auth.js';
-import { lerParametro } from '../utilities/tools.js';
+import { lerParametro, ligarErrosAosCampos } from '../utilities/tools.js';
 import { logoHtml } from '../components/logo.js';
 
 const $ = (id) => document.getElementById(id);
 
 $('entrar-logo').innerHTML = logoHtml();
+ligarErrosAosCampos();
 
 let perfil = lerParametro('perfil') === 'admin' || lerParametro('voltar')?.startsWith('admin/') ? 'admin' : 'aluno';
 

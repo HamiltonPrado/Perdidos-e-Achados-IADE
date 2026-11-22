@@ -5,7 +5,7 @@ import { cartaoItem } from '../components/itemCard.js';
 import { itemsService } from '../services/itemsService.js';
 import { categoriasService } from '../services/categoriasService.js';
 import { locaisService } from '../services/locaisService.js';
-import { esc } from '../utilities/tools.js';
+import { esc, esqueletoCartoes } from '../utilities/tools.js';
 import { requerLogin } from '../utilities/auth.js';
 import { authService } from '../services/authService.js';
 
@@ -15,6 +15,7 @@ const selectLocal = document.getElementById('filtro-local');
 const selectOrdem = document.getElementById('filtro-ordem');
 const contagem = document.getElementById('contagem');
 const listaVazia = document.getElementById('lista-vazia');
+const semObjetos = document.getElementById('lista-sem-objetos');
 const grelha = document.getElementById('grelha');
 
 const botaoMais = document.getElementById('carregar-mais');
@@ -37,14 +38,19 @@ async function carregarLista() {
   const este = ++pedidoAtual;
   contagem.textContent = 'A carregar…';
   listaVazia.hidden = true;
+  semObjetos.hidden = true;
   botaoMais.hidden = true;
+  grelha.innerHTML = esqueletoCartoes(6);
 
   try {
     const { itens, pagina, total } = await itemsService.getPagina(filtros, 1);
     if (este !== pedidoAtual) return;
 
     Object.assign(lista, { pagina, total, mostrados: itens.length });
-    listaVazia.hidden = itens.length > 0;
+    // Sem resultados: com filtros, «limpar filtros»; sem filtros, ainda não há objetos na receção.
+    const semFiltros = !filtros.q && !filtros.categoria && !filtros.local;
+    listaVazia.hidden = itens.length > 0 || semFiltros;
+    semObjetos.hidden = itens.length > 0 || !semFiltros;
     grelha.innerHTML = itens.map(cartaoItem).join('');
     atualizarContagem();
   } catch (erro) {

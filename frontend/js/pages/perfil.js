@@ -4,6 +4,7 @@ import { montarNavBar } from '../components/navbar.js';
 import { montarFooter } from '../components/footer.js';
 import { userService } from '../services/userService.js';
 import { authService } from '../services/authService.js';
+import { mostrarAviso } from '../components/avisoFlutuante.js';
 import { esc, iniciais, nomeCurto, lerImagem } from '../utilities/tools.js';
 
 const $ = (id) => document.getElementById(id);
@@ -54,6 +55,8 @@ async function iniciar() {
     e.preventDefault();
 
     const nome = $('nome').value.trim();
+    // Repõe o texto (pode ter ficado com a mensagem de um erro do servidor).
+    $('erro-nome').textContent = 'Escreve o teu nome.';
     $('erro-nome').hidden = !!nome;
     if (!nome) {
       $('nome').focus();
@@ -66,8 +69,7 @@ async function iniciar() {
       atualizarUser(atualizado);
       montarNavBar('perfil');
       fotoNova = undefined;
-      $('guardado').textContent = 'Perfil guardado.';
-      $('guardado').hidden = false;
+      mostrarAviso('Perfil guardado.');
     } catch (erro) {
       $('erro-nome').textContent = erro.message;
       $('erro-nome').hidden = false;

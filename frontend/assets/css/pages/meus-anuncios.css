@@ -54,7 +54,88 @@
   margin: 0;
 }
 
+/* Percurso do objeto: em que passo está e o que falta */
+.percurso {
+  grid-column: 2 / -1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--passos, 4), minmax(0, 1fr));
+}
+
+.percurso__passo {
+  position: relative;
+  padding: 18px 8px 0 0;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--cor-texto-secundario);
+}
+
+/* Bolinha do passo */
+.percurso__passo::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--cor-borda-forte);
+  background: var(--cor-superficie);
+  box-sizing: border-box;
+}
+
+/* Linha até ao passo seguinte */
+.percurso__passo::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 16px;
+  right: 4px;
+  height: 2px;
+  background: var(--cor-borda);
+}
+
+.percurso__passo:last-child::after {
+  display: none;
+}
+
+.percurso__passo--feito::before {
+  border-color: var(--cor-ok);
+  background: var(--cor-ok);
+}
+
+.percurso__passo--feito::after {
+  background: var(--cor-ok);
+}
+
+.percurso__passo--atual {
+  color: var(--cor-texto);
+  font-weight: 700;
+}
+
+.percurso__passo--atual::before {
+  border-color: var(--cor-destaque-texto);
+  box-shadow: 0 0 0 3px var(--cor-etiqueta);
+}
+
+.registo-linha--levantar .percurso__passo--atual::before {
+  border-color: var(--cor-ok);
+  box-shadow: 0 0 0 3px var(--cor-ok-fundo);
+}
+
 @media (max-width: 600px) {
+  /* No telemóvel: foto e texto, depois o percurso e por fim o botão. */
+  .percurso {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+
+  .registo-linha__acao {
+    order: 2;
+  }
+
   .registo-linha {
     grid-template-columns: 72px minmax(0, 1fr);
   }
@@ -92,7 +173,7 @@
 
 .registo-linha__pronto {
   color: var(--cor-ok);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;

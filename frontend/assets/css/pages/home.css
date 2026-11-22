@@ -43,6 +43,7 @@
 
 .pesquisa__caixa:focus-within {
   border-color: var(--cor-preto);
+  box-shadow: 0 0 0 2px var(--cor-preto);
 }
 
 .pesquisa__caixa input {
@@ -50,8 +51,10 @@
   min-width: 0;
   border: 0;
   outline: 0;
+  align-self: stretch;
   background: transparent;
-  font-size: 15px;
+  /* 16 px: abaixo disto o iPhone faz zoom ao tocar no campo. */
+  font-size: 16px;
   color: var(--cor-texto);
 }
 
@@ -86,11 +89,11 @@
 }
 
 .lista__select {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 10px;
   border: 1px solid var(--cor-borda);
   background: var(--cor-fundo);
-  font-size: 14px;
+  font-size: 16px;
   color: var(--cor-texto-secundario);
 }
 
@@ -124,4 +127,39 @@
   display: flex;
   justify-content: center;
   margin-top: 32px;
+}
+
+/* Página inicial sem nenhum objeto na receção */
+.vazio--inicio {
+  padding: 56px 24px;
+  gap: 14px;
+}
+
+.vazio__icone {
+  color: var(--cor-destaque-texto);
+}
+
+.vazio__titulo {
+  font-size: 22px;
+  margin: 0;
+}
+
+.vazio__texto {
+  max-width: 46ch;
+  color: var(--cor-texto-secundario);
+}
+
+.vazio__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+@media (max-width: 600px) {
+  .vazio__acoes {
+    flex-direction: column;
+    align-self: stretch;
+  }
 }

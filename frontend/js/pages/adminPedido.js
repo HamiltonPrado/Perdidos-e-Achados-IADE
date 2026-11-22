@@ -2,6 +2,7 @@ import { requerAdmin } from '../utilities/auth.js';
 import { montarAdminHeader } from '../components/adminHeader.js';
 import { montarFooter } from '../components/footer.js';
 import { adminService, respostaCoincide } from '../services/adminService.js';
+import { mostrarAviso } from '../components/avisoFlutuante.js';
 import { esc, fotoVazia, formatarDataLonga, iniciais, lerParametro } from '../utilities/tools.js';
 
 const $ = (id) => document.getElementById(id);
@@ -94,6 +95,7 @@ async function decidir(id, estado, motivo = '') {
   try {
     const atualizado = await adminService.decidirPedido(id, estado, motivo);
     mostrarEstado(atualizado);
+    mostrarAviso(estado === 'aprovada' ? 'Pedido aprovado. O aluno já pode levantar o objeto.' : 'Pedido recusado.');
   } catch (erro) {
     $('erro-geral').textContent = erro.message;
     $('erro-geral').hidden = false;

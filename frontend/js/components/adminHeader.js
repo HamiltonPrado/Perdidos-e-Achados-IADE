@@ -1,6 +1,6 @@
 import { url } from '../utilities/caminhos.js';
 import { getUser } from '../utilities/auth.js';
-import { esc, iniciais } from '../utilities/tools.js';
+import { esc, iniciais, prepararSaltarConteudo, ligarErrosAosCampos } from '../utilities/tools.js';
 import { logoHtml } from './logo.js';
 
 const LINKS = [
@@ -25,4 +25,7 @@ export function montarAdminHeader(pagina) {
         <a href="${url('admin/perfil.html')}" class="admin-header__avatar${pagina === 'perfil' ? ' ativo' : ''}" title="${esc(user?.nome)}" aria-label="O meu perfil"${pagina === 'perfil' ? ' aria-current="page"' : ''}>${avatar}</a>
       </div>
     </div>`;
+
+  prepararSaltarConteudo();
+  ligarErrosAosCampos();
 }

@@ -1,90 +1,115 @@
 <!doctype html>
 <html lang="pt-PT">
+
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Perdidos &amp; Achados</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perdidos &amp; Achados</title>
 
-  <!-- Corre antes de a página ser desenhada-->
-  <style>.a-verificar body { visibility: hidden; }</style>
-  <script>
-    (function () {
-      var guardado = null;
-      try { guardado = localStorage.getItem('user'); } catch (e) {}
-      if (!guardado) { location.replace('aluno/entrar.html'); return; }
-      document.documentElement.classList.add('a-verificar');
-      // Se o servidor demorar (ex.: um nó da BD em baixo), mostra a página na mesma ao fim de 1,5 s
-      // em vez de a deixar em branco; se a sessão tiver acabado, o login aparece logo a seguir.
-      setTimeout(function () { document.documentElement.classList.remove('a-verificar'); }, 1500);
-    })();
-  </script>
+    <!-- Corre antes de a página ser desenhada-->
+    <style>
+        .a-verificar body {
+            visibility: hidden;
+        }
+    </style>
+    <script>
+        (function() {
+            var guardado = null;
+            try {
+                guardado = localStorage.getItem('user');
+            } catch (e) {}
+            if (!guardado) {
+                location.replace('aluno/entrar.html');
+                return;
+            }
+            document.documentElement.classList.add('a-verificar');
+            // Se o servidor demorar (ex.: um nó da BD em baixo), mostra a página na mesma ao fim de 1,5 s
+            // em vez de a deixar em branco; se a sessão tiver acabado, o login aparece logo a seguir.
+            setTimeout(function() {
+                document.documentElement.classList.remove('a-verificar');
+            }, 1500);
+        })();
+    </script>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=DM+Sans:wght@400;500;700&display=swap">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=DM+Sans:wght@400;500;700&display=swap">
 
-  <link rel="stylesheet" href="assets/css/variables.css">
-  <link rel="stylesheet" href="assets/css/style.css">
-  <link rel="stylesheet" href="assets/css/components/navbar.css">
-  <link rel="stylesheet" href="assets/css/components/footer.css">
-  <link rel="stylesheet" href="assets/css/components/item-card.css">
-  <link rel="stylesheet" href="assets/css/components/filtro-categorias.css">
-  <link rel="stylesheet" href="assets/css/pages/home.css">
+    <link rel="stylesheet" href="assets/css/variables.css">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/components/navbar.css">
+    <link rel="stylesheet" href="assets/css/components/footer.css">
+    <link rel="stylesheet" href="assets/css/components/item-card.css">
+    <link rel="stylesheet" href="assets/css/components/filtro-categorias.css">
+    <link rel="stylesheet" href="assets/css/pages/home.css">
 </head>
+
 <body>
-  <header class="navbar" id="navbar"></header>
+    <header class="navbar" id="navbar"></header>
 
-  <main>
-    <section class="destaque">
-      <div class="contentor destaque__conteudo">
-        <h1 class="destaque__titulo">Perdeste alguma coisa?</h1>
-        <p class="destaque__texto">Procura entre os objetos encontrados pelo IADE.</p>
+    <main>
+        <section class="destaque">
+            <div class="contentor destaque__conteudo">
+                <h1 class="destaque__titulo">Perdeste alguma coisa?</h1>
+                <p class="destaque__texto">Procura entre os objetos encontrados pelo IADE.</p>
 
-        <form class="pesquisa" role="search" id="form-pesquisa">
-          <label for="pesquisa" class="so-leitor">Pesquisar objetos</label>
-          <div class="pesquisa__caixa">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
-            <input id="pesquisa" type="search" placeholder="Ex.: carteira, chaves, auscultadores…">
-          </div>
-          <button type="submit" class="botao botao--preto">Pesquisar</button>
-          <a href="aluno/publicar.html" class="botao botao--destaque">Encontrei um objeto</a>
-        </form>
-      </div>
-    </section>
+                <form class="pesquisa" role="search" id="form-pesquisa">
+                    <label for="pesquisa" class="so-leitor">Pesquisar objetos</label>
+                    <div class="pesquisa__caixa">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+                        <input id="pesquisa" type="search" placeholder="Ex.: carteira, chaves, auscultadores…">
+                    </div>
+                    <button type="submit" class="botao botao--preto">Pesquisar</button>
+                    <a href="aluno/publicar.html" class="botao botao--destaque">Encontrei um objeto</a>
+                </form>
+            </div>
+        </section>
 
-    <div class="contentor lista">
-      <div id="filtro-categorias"></div>
+        <div class="contentor lista">
+            <div id="filtro-categorias"></div>
 
-      <div class="lista__barra">
-        <p class="lista__contagem" id="contagem" aria-live="polite">A carregar…</p>
-        <div class="lista__selects">
-          <label for="filtro-local" class="so-leitor">Local</label>
-          <select id="filtro-local" class="lista__select">
+            <div class="lista__barra">
+                <p class="lista__contagem" id="contagem" aria-live="polite">A carregar…</p>
+                <div class="lista__selects">
+                    <label for="filtro-local" class="so-leitor">Local</label>
+                    <select id="filtro-local" class="lista__select">
             <option value="">Todo o campus</option>
           </select>
-          <label for="filtro-ordem" class="so-leitor">Ordenar</label>
-          <select id="filtro-ordem" class="lista__select">
+                    <label for="filtro-ordem" class="so-leitor">Ordenar</label>
+                    <select id="filtro-ordem" class="lista__select">
             <option value="recentes">Mais recentes</option>
             <option value="antigos">Mais antigos</option>
           </select>
+                </div>
+            </div>
+
+            <div class="vazio vazio--inicio" id="lista-sem-objetos" hidden>
+                <svg class="vazio__icone" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 8l9-5 9 5v8l-9 5-9-5z"></path><path d="M3 8l9 5 9-5M12 13v8"></path>
+        </svg>
+                <h2 class="vazio__titulo">Ainda não há objetos na receção</h2>
+                <div class="vazio__acoes">
+                    <a href="aluno/procurar.html" class="botao botao--preto">Perdi um objeto</a>
+                    <a href="aluno/publicar.html" class="botao botao--contorno">Encontrei um objeto</a>
+                </div>
+            </div>
+
+            <div class="vazio" id="lista-vazia" hidden>
+                <p>Nenhum objeto encontrado com estes filtros.</p>
+                <button type="button" class="botao botao--preto botao--pequeno" id="limpar-filtros">Limpar filtros</button>
+            </div>
+
+            <div class="grelha" id="grelha"></div>
+
+            <div class="lista__mais">
+                <button type="button" class="botao botao--contorno" id="carregar-mais" hidden>Carregar mais</button>
+            </div>
         </div>
-      </div>
+    </main>
 
-      <div class="vazio" id="lista-vazia" hidden>
-        <p>Nenhum objeto encontrado com estes filtros.</p>
-        <button type="button" class="botao botao--preto botao--pequeno" id="limpar-filtros">Limpar filtros</button>
-      </div>
+    <footer class="footer" id="footer"></footer>
 
-      <div class="grelha" id="grelha"></div>
-
-      <div class="lista__mais">
-        <button type="button" class="botao botao--contorno" id="carregar-mais" hidden>Carregar mais</button>
-      </div>
-    </div>
-  </main>
-
-  <footer class="footer" id="footer"></footer>
-
-  <script type="module" src="js/pages/home.js"></script>
+    <script type="module" src="js/pages/home.js"></script>
 </body>
+
 </html>

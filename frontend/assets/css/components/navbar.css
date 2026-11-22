@@ -42,6 +42,13 @@
   color: #fff;
 }
 
+/* Ecrãs médios: menos espaço entre links, para caberem numa linha. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .navbar__link {
+    padding: 0 10px;
+  }
+}
+
 .navbar__link.ativo {
   color: #fff;
   border-bottom-color: var(--cor-marca);
@@ -64,8 +71,8 @@
 
 .navbar__avatar {
   align-self: center;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   margin-left: 8px;
   border-radius: 50%;
   background: #3a3a3a;
@@ -107,7 +114,7 @@
   cursor: pointer;
 }
 
-@media (max-width: 820px) {
+@media (max-width: 1023px) {
   .navbar__barra {
     min-height: 64px;
     gap: 0;
@@ -164,9 +171,9 @@
   padding: 0 5px;
   margin-left: 6px;
   border-radius: 999px;
-  background: var(--cor-marca);
+  background: var(--cor-marca-fundo);
   color: #fff;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
   vertical-align: 2px;
@@ -201,14 +208,14 @@
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: var(--cor-marca);
+  background: var(--cor-marca-fundo);
   color: #fff;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
 }
 
-@media (max-width: 820px) {
+@media (max-width: 1023px) {
   .navbar__sino {
     order: 0;
     margin-left: auto;
@@ -266,8 +273,8 @@ body.sem-scroll {
 }
 
 .notificacoes__fechar {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   display: inline-grid;
   place-items: center;
   margin: -8px -8px 0 0;
@@ -333,7 +340,7 @@ body.sem-scroll {
 
 .notificacoes__quando {
   color: var(--cor-texto-secundario);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -391,7 +398,7 @@ body.sem-scroll {
 
 .notificacoes__detalhes dt {
   color: var(--cor-texto-secundario);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;

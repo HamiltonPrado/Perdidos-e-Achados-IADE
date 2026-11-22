@@ -5,7 +5,7 @@
 }
 
 .filtro__botao {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 16px;
   border: 1px solid var(--cor-borda-forte);
   background: #fff;

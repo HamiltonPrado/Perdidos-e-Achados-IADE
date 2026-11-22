@@ -5,7 +5,8 @@ import { itemsService } from '../services/itemsService.js';
 import { reclamacoesService } from '../services/reclamacoesService.js';
 import { procurasService } from '../services/procurasService.js';
 import { paraData } from '../services/notificacoesService.js';
-import { esc, formatarData, fotoVazia, lerParametro } from '../utilities/tools.js';
+import { esc, formatarData, fotoVazia, lerParametro, esqueletoLinhas } from '../utilities/tools.js';
+import { mostrarAviso } from '../components/avisoFlutuante.js';
 import { RECECAO } from '../utilities/rececao.js';
 
 const lista = document.getElementById('registos');
@@ -24,6 +25,25 @@ const ETIQUETA = {
   devolvido: '<span class="etiqueta etiqueta--ok">Devolvido</span>',
 };
 
+// Percurso de um objeto que o aluno encontrou: o passo em que está (os anteriores já foram feitos).
+const PASSO_ACHADO = { por_receber: 1, por_reclamar: 2, reclamado: 2, devolvido: 4 };
+
+// O passo atual diz o que falta fazer; os outros dizem o que já aconteceu ou vai acontecer.
+function passosAchado(estado) {
+  const rececao = estado === 'por_receber' ? 'Entregar na receção' : 'Na receção';
+  const dono = { por_reclamar: 'À espera do dono', reclamado: 'Pedido em validação' }[estado] ?? 'Dono encontrado';
+  return ['Registado', rececao, dono, 'Devolvido'];
+}
+
+function percursoHtml(passos, atual) {
+  const itens = passos.map((texto, i) => {
+    const estado = i < atual ? 'feito' : i === atual ? 'atual' : '';
+    const leitor = i < atual ? ' (concluído)' : i === atual ? ' (passo atual)' : '';
+    return `<li class="percurso__passo${estado ? ` percurso__passo--${estado}` : ''}"${i === atual ? ' aria-current="step"' : ''}>${esc(texto)}<span class="so-leitor">${leitor}</span></li>`;
+  }).join('');
+  return `<ol class="percurso" style="--passos: ${passos.length}" aria-label="Percurso do objeto">${itens}</ol>`;
+}
+
 const VAZIO = {
   por_entregar: 'Não tens objetos por entregar.',
   na_rececao: 'Nenhum objeto teu está na receção.',
@@ -38,6 +58,8 @@ if (requerLogin()) {
 }
 
 async function iniciar() {
+  lista.innerHTML = esqueletoLinhas(3);
+
   const [meus, reclamacoes, procuras] = await Promise.all([
     itemsService.getMine(),
     // Se as reclamações ou as procuras falharem, o resto da página continua a funcionar.
@@ -85,6 +107,8 @@ async function iniciar() {
       const ativo = b.dataset.separador === separador;
       b.classList.toggle('ativo', ativo);
       b.setAttribute('aria-selected', String(ativo));
+      // No telemóvel os separadores deslizam: o ativo fica sempre à vista.
+      if (ativo) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     });
 
     const aviso = document.getElementById('aviso-entregar');
@@ -131,9 +155,10 @@ async function iniciar() {
       procuras.splice(procuras.indexOf(procura), 1);
       atualizarContagens();
       mostrar('procuras');
+      mostrarAviso(`«${procura.titulo}» marcado como encontrado.`);
     } catch (erro) {
       botao.disabled = false;
-      window.alert(erro.message);
+      mostrarAviso(erro.message, { tipo: 'erro' });
     }
   });
 
@@ -209,6 +234,7 @@ function linhaHtml(item) {
         <p class="ajuda">${esc(item.referencia)} · ${esc(item.local)} · ${esc(formatarData(item.dataEncontrado))}</p>
       </div>
       <div class="registo-linha__acao">${acao}</div>
+      ${percursoHtml(passosAchado(item.estado), PASSO_ACHADO[item.estado] ?? 2)}
     </article>`;
 }
 
@@ -230,5 +256,6 @@ function linhaLevantarHtml(reclamacao, item) {
       <div class="registo-linha__acao">
         <a href="levantamento.html?reclamacao=${encodeURIComponent(reclamacao.id)}" class="botao botao--preto botao--pequeno">Ver levantamento</a>
       </div>
+      ${percursoHtml(['Pedido enviado', 'Validado', 'Levantar na receção'], 2)}
     </article>`;
 }

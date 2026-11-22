@@ -2,6 +2,8 @@
   --cor-marca: #ff3228;
   --cor-destaque: #e0251b;
   --cor-destaque-texto: #c9251d;
+  /* Fundo vermelho com texto branco pequeno (contraste 5,6:1; o --cor-marca fica em 3,7:1) */
+  --cor-marca-fundo: #c9251d;
 
   --cor-preto: #151515;
   --cor-texto: #171717;
@@ -14,7 +16,7 @@
   --cor-placeholder-linha: #c4c4bf;
 
   --cor-borda: #d2d2cc;
-  --cor-borda-forte: #a3a39d;
+  --cor-borda-forte: #8a8a84;
 
   --cor-etiqueta: #ffd0ce;
   --cor-aviso-fundo: #fff0ef;

@@ -1,15 +1,16 @@
 import { url, caminhoAtual } from '../utilities/caminhos.js';
 import { getUser, isLoggedIn, isAdmin } from '../utilities/auth.js';
-import { esc, iniciais } from '../utilities/tools.js';
+import { esc, iniciais, prepararSaltarConteudo, ligarErrosAosCampos } from '../utilities/tools.js';
 import { logoHtml } from './logo.js';
 import { itemsService } from '../services/itemsService.js';
 
 
+// As duas ações principais lado a lado: «Perdi um objeto» e «Encontrei um objeto».
 const LINKS = [
     ['inicio', url('index.html'), 'Explorar'],
-    ['procurar', url('aluno/procurar.html'), 'Perdi Um Objecto'],
-    ['publicar', url('aluno/publicar.html'), 'Publicar'],
-    ['meus-anuncios', url('aluno/meus-anuncios.html'), 'Meus Anúncios'],
+    ['procurar', url('aluno/procurar.html'), 'Perdi um objeto'],
+    ['publicar', url('aluno/publicar.html'), 'Encontrei um objeto'],
+    ['meus-anuncios', url('aluno/meus-anuncios.html'), 'Meus anúncios'],
 ];
 
 const ICONE_MENU = 'M4 7h16M4 12h16M4 17h16';
@@ -49,12 +50,25 @@ export function montarNavBar(pagina) {
       </nav>
     </div>`;
 
+  prepararSaltarConteudo();
+  ligarErrosAosCampos();
+
   const botaoMenu = document.getElementById('navbar-menu-botao');
-  botaoMenu.addEventListener('click', () => {
-    const aberto = document.getElementById('navbar-menu').classList.toggle('navbar__nav--aberto');
+  const menu = document.getElementById('navbar-menu');
+  const definirMenu = (aberto) => {
+    menu.classList.toggle('navbar__nav--aberto', aberto);
     botaoMenu.setAttribute('aria-expanded', String(aberto));
     botaoMenu.setAttribute('aria-label', aberto ? 'Fechar menu' : 'Abrir menu');
     document.getElementById('navbar-menu-icone').setAttribute('d', aberto ? ICONE_FECHAR : ICONE_MENU);
+  };
+
+  botaoMenu.addEventListener('click', () => definirMenu(!menu.classList.contains('navbar__nav--aberto')));
+
+  // Esc fecha o menu do telemóvel e devolve o foco ao botão que o abriu.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !menu.classList.contains('navbar__nav--aberto')) return;
+    definirMenu(false);
+    botaoMenu.focus();
   });
 
   if (isLoggedIn()) mostrarPorEntregar();

@@ -2,6 +2,7 @@ import { requerAdmin } from '../utilities/auth.js';
 import { montarAdminHeader } from '../components/adminHeader.js';
 import { montarFooter } from '../components/footer.js';
 import { adminService } from '../services/adminService.js';
+import { mostrarAviso } from '../components/avisoFlutuante.js';
 import { esc, fotoVazia, formatarData, iniciais } from '../utilities/tools.js';
 import { etiquetaPedido } from '../utilities/adminTools.js';
 
@@ -115,6 +116,7 @@ function ligarLevantamento() {
       await adminService.confirmarLevantamento(codigoAtual);
       $('resultado-codigo').innerHTML = '<div><b>Entrega registada.</b><p>O objeto passou para Devolvidos.</p></div>';
       $('codigo').value = '';
+      mostrarAviso('Entrega registada. O objeto passou para Devolvidos.');
     } catch (erro) {
       $('erro-codigo').textContent = erro.message;
       $('erro-codigo').hidden = false;

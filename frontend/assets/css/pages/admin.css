@@ -81,7 +81,7 @@
 .caixa__titulo {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
   margin-bottom: 12px;
 }
@@ -91,7 +91,15 @@
   margin: 0;
 }
 
+.caixa__titulo a:hover,
+.link-simples:hover {
+  text-decoration: underline;
+}
+
 .caixa__titulo a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--cor-destaque-texto);
   font-weight: 700;
   font-size: 14px;
@@ -326,7 +334,7 @@
 
 .rotulo-pequeno {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -372,6 +380,9 @@
 }
 
 .link-simples {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   background: none;
   border: 0;
   padding: 0;
