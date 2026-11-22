@@ -1,4 +1,4 @@
-# Trabalhador da IA (fase 2): trata os pedidos da fila ia_jobs e grava as sugestões em matches.
+# Trabalhador da IA (fase 2): trata os pedidos da fila ia_jobs, grava as sugestões em matches e avisa o dono do perdido (notifications).
 # No Docker é o serviço «ia» (docker compose logs -f ia). À mão: .venv-ai/bin/python worker.py
 
 import logging
@@ -115,6 +115,7 @@ def gravar(bd, pedido, objeto, sugestoes):
                         modelo_ia = VALUES(modelo_ia), versao_perdido = VALUES(versao_perdido),
                         versao_achado = VALUES(versao_achado), estado = IF(estado = 'concluido', 'concluido', 'sugerido')""",
                     (perdido["id"], achado["id"], nota, nota, ID_MODELO, perdido["versao"], achado["versao"]))
+                avisar_dono(bd, perdido["id"], achado["id"])
             # Só fica «analisado» se o objeto não mudou entretanto (senão volta a ser analisado).
             sql(bd, "UPDATE items SET ia_estado = 'analisado', ia_erro = NULL WHERE id = %s AND versao = %s",
                 (objeto["id"], objeto["versao"]))
@@ -125,6 +126,23 @@ def gravar(bd, pedido, objeto, sugestoes):
     except Exception:
         bd.rollback()
         raise
+
+
+# Avisa o dono do perdido de que há um achado parecido (notificação «correspondencia»).
+# Uma por sugestão (match_id é único): se a IA voltar a analisar o par, não repete o aviso,
+# só acerta o ponto de recolha caso o achado tenha mudado de sítio.
+def avisar_dono(bd, perdido_id, achado_id):
+    sql(bd, """
+        INSERT INTO notifications (tipo, match_id, user_id, item_id, ponto_recolha_id)
+        SELECT 'correspondencia', m.id, perdido.user_id, perdido.id, achado.ponto_recolha_id
+        FROM matches AS m
+        INNER JOIN items AS perdido ON perdido.id = m.item_id
+        INNER JOIN items AS achado ON achado.id = m.matched_item_id
+        WHERE m.item_id = %s AND m.matched_item_id = %s
+          AND m.estado = 'sugerido'
+          AND achado.ponto_recolha_id IS NOT NULL
+        ON DUPLICATE KEY UPDATE ponto_recolha_id = VALUES(ponto_recolha_id)""",
+        (perdido_id, achado_id))
 
 
 def marcar_erro(bd, pedido, erro):
