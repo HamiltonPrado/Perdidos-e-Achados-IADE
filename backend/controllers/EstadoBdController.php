@@ -42,7 +42,8 @@ class EstadoBdController
 
         responderJson([
             'estado' => 'ok',
-            'web' => gethostname(),
+            // Contentor da API que respondeu (útil quando houver várias réplicas).
+            'api' => gethostname(),
             'bd_em_uso' => $emUso,
             'tipo' => $galera ? 'galera' : (count($nos) > 1 ? 'varias' : 'unica'),
             'nos' => $nos,
