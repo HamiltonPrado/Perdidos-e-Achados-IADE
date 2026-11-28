@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../helpers/resposta.php';
-
 // Compara o X-CSRF-Token recebido com o código guardado no login.
 // Se não corresponderem, impede a alteração pedida à API.
 function exigirCsrf(): void
@@ -16,8 +14,6 @@ function exigirCsrf(): void
         || $tokenSessao === ''
         || !hash_equals($tokenSessao, $tokenPedido)
     ) {
-        responderJson([
-            'erro' => 'Token CSRF inválido.'
-        ], 403);
+        responderErro('Token CSRF inválido.', 403);
     }
 }

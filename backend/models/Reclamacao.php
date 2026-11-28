@@ -2,9 +2,6 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/reclamacoes/ReclamacaoConsultas.php';
-require_once __DIR__ . '/reclamacoes/ReclamacaoGestao.php';
-
 class Reclamacao
 {
     use ReclamacaoConsultas;

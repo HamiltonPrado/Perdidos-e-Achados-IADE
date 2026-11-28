@@ -13,9 +13,7 @@ trait ReclamacaoCriacao
         $perdidoId = $dados['item_perdido_id'];
 
         if ($perdidoId === $achadoId) {
-            responderJson([
-                'erro' => 'O perdido e o achado devem ser diferentes.'
-            ], 422);
+            responderErro('O perdido e o achado devem ser diferentes.', 422);
 
             return;
         }
@@ -149,38 +147,28 @@ trait ReclamacaoCriacao
             $this->pdo->commit();
 
         } catch (DomainException $erro) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
+            cancelarTransacao($this->pdo);
 
-            responderJson([
-                'erro' => $erro->getMessage()
-            ], $erro->getCode());
+            responderErro($erro->getMessage(), $erro->getCode());
 
             return;
 
         } catch (Throwable $erro) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
+            cancelarTransacao($this->pdo);
 
             if ($erro instanceof PDOException) {
                 $codigo = (int) ($erro->errorInfo[1] ?? 0);
 
                 if ($codigo === 1062) {
-                    responderJson([
-                        'erro' => 'Já existe uma reclamação tua '
-                            . 'para este objeto.'
-                    ], 409);
+                    responderErro('Já existe uma reclamação tua '
+                        . 'para este objeto.', 409);
 
                     return;
                 }
 
                 if ($codigo === 1452) {
-                    responderJson([
-                        'erro' => 'Uma associação deixou de ser válida. '
-                            . 'Atualiza os dados.'
-                    ], 422);
+                    responderErro('Uma associação deixou de ser válida. '
+                        . 'Atualiza os dados.', 422);
 
                     return;
                 }

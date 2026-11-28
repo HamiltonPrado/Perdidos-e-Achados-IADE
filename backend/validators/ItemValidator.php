@@ -2,10 +2,6 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../helpers/resposta.php';
-require_once __DIR__ . '/VerificacaoValidator.php';
-require_once __DIR__ . '/StockValidator.php';
-
 class ItemValidator
 {
     // Lê o JSON e valida os dados necessários para registar um artigo.
@@ -14,29 +10,7 @@ class ItemValidator
         bool $exigirVerificacao = false,
         bool $permitirDadosStock = false
     ): array {
-        $tipoConteudo = strtolower(
-            trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0])
-        );
-
-        if ($tipoConteudo !== 'application/json') {
-            responderJson([
-                'erro' => 'O pedido deve usar Content-Type: application/json.'
-            ], 415);
-        }
-
-        // Transforma o texto JSON do pedido num array que o PHP consegue consultar.
-        try {
-            $dados = json_decode(
-                file_get_contents('php://input'),
-                true,
-                32,
-                JSON_THROW_ON_ERROR
-            );
-        } catch (JsonException $erro) {
-            responderJson([
-                'erro' => 'O JSON enviado é inválido.'
-            ], 400);
-        }
+        $dados = lerCorpoJson();
 
         // Verifica se chegaram todos os campos obrigatórios e se têm o tipo certo:
         // por exemplo, título como texto e category_id como número inteiro.
@@ -55,10 +29,8 @@ class ItemValidator
             || !is_int($dados['location_id'])
             || !is_string($dados['data_ocorrencia'])
         ) {
-            responderJson([
-                'erro' => 'Envia título, descrição, categoria, local e data. '
-                    . 'Os identificadores devem ser números inteiros.'
-            ], 422);
+            responderErro('Envia título, descrição, categoria, local e data. '
+                . 'Os identificadores devem ser números inteiros.', 422);
         }
 
         $titulo = trim($dados['titulo']);
@@ -69,17 +41,13 @@ class ItemValidator
             preg_match('/\A[^\r\n]{1,150}\z/u', $titulo) !== 1
             || preg_match('/\A.{1,5000}\z/us', $descricao) !== 1
         ) {
-            responderJson([
-                'erro' => 'O título deve ter entre 1 e 150 caracteres '
-                    . 'e a descrição entre 1 e 5000.'
-            ], 422);
+            responderErro('O título deve ter entre 1 e 150 caracteres '
+                . 'e a descrição entre 1 e 5000.', 422);
         }
 
         // Os IDs da categoria e do local têm de ser números inteiros maiores que zero.
         if ($dados['category_id'] <= 0 || $dados['location_id'] <= 0) {
-            responderJson([
-                'erro' => 'Seleciona uma categoria e um local válidos.'
-            ], 422);
+            responderErro('Seleciona uma categoria e um local válidos.', 422);
         }
 
         // Quando esta operação exige um ponto de recolha, valida ponto_recolha_id.
@@ -91,32 +59,19 @@ class ItemValidator
                 || $dados['ponto_recolha_id'] <= 0
             )
         ) {
-            responderJson([
-                'erro' => 'Seleciona um ponto de recolha válido.'
-            ], 422);
+            responderErro('Seleciona um ponto de recolha válido.', 422);
         }
 
         // Verifica o formato da data.
         $dataTexto = $dados['data_ocorrencia'];
 
-        if (
-            preg_match(
-                '/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/',
-                $dataTexto
-            ) !== 1
-        ) {
-            responderJson([
-                'erro' => 'A data deve usar o formato AAAA-MM-DD.'
-            ], 422);
+        if (preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/', $dataTexto) !== 1) {
+            responderErro('A data deve usar o formato AAAA-MM-DD.', 422);
         }
 
         $fusoHorario = new DateTimeZone('Europe/Lisbon');
 
-        $data = DateTimeImmutable::createFromFormat(
-            '!Y-m-d',
-            $dataTexto,
-            $fusoHorario
-        );
+        $data = DateTimeImmutable::createFromFormat('!Y-m-d', $dataTexto, $fusoHorario);
 
         $hoje = new DateTimeImmutable('today', $fusoHorario);
 
@@ -127,19 +82,12 @@ class ItemValidator
             || $dataTexto < '1000-01-01'
             || $data > $hoje
         ) {
-            responderJson([
-                'erro' => 'Indica uma data válida que não seja futura.'
-            ], 422);
+            responderErro('Indica uma data válida que não seja futura.', 422);
         }
 
         // Entrega ao controller apenas os campos autorizados que passaram nas verificações.
-        $verificacao = $exigirVerificacao
-    ? VerificacaoValidator::validar($dados)
-    : [];
-
-        $stock = $permitirDadosStock
-            ? StockValidator::validar($dados)
-            : [];
+        $verificacao = $exigirVerificacao ? VerificacaoValidator::validar($dados) : [];
+        $stock = $permitirDadosStock ? StockValidator::validar($dados) : [];
 
         return array_merge([
             'titulo' => $titulo,

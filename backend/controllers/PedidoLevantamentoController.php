@@ -2,14 +2,6 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../models/PedidoLevantamento.php';
-require_once __DIR__ . '/../middleware/autenticacao.php';
-require_once __DIR__ . '/../middleware/csrf.php';
-require_once __DIR__ . '/../helpers/resposta.php';
-require_once __DIR__ . '/../middleware/administrador.php';
-require_once __DIR__ . '/../models/Item.php';
-require_once __DIR__ . '/../models/Reclamacao.php';
-
 class PedidoLevantamentoController
 {
     private PDO $pdo;
@@ -32,10 +24,8 @@ class PedidoLevantamentoController
         exigirAutenticacao($this->pdo);
         exigirCsrf();
 
-        responderJson([
-            'erro' => 'O código deve ser solicitado através '
-              . 'de uma reclamação aprovada pela equipa.',
-        ], 409);
+        responderErro('O código deve ser solicitado através '
+            . 'de uma reclamação aprovada pela equipa.', 409);
     }
     // Permite à equipa consultar um código antes da entrega presencial.
     public function consultar(string $codigo): void
@@ -52,9 +42,7 @@ class PedidoLevantamentoController
         if (
             preg_match('/\A[A-HJ-NP-Z2-9]{8}\z/', $codigo) !== 1
         ) {
-            responderJson([
-                'erro' => 'Indica um código válido de 8 caracteres.'
-            ], 422);
+            responderErro('Indica um código válido de 8 caracteres.', 422);
         }
 
         $pedido = $this->pedidos->procurarValidoPorCodigo(
@@ -62,9 +50,7 @@ class PedidoLevantamentoController
         );
 
         if ($pedido === null) {
-            responderJson([
-                'erro' => 'Código inválido, expirado ou indisponível.'
-            ], 404);
+            responderErro('Código inválido, expirado ou indisponível.', 404);
         }
 
         responderJson([
@@ -117,9 +103,7 @@ class PedidoLevantamentoController
             $referencia === null
             || (int) $referencia['user_id'] !== $userId
         ) {
-            responderJson([
-                'erro' => 'Reclamação não encontrada.'
-            ], 404);
+            responderErro('Reclamação não encontrada.', 404);
 
             return;
         }
@@ -258,14 +242,10 @@ class PedidoLevantamentoController
             $this->pdo->commit();
 
         } catch (Throwable $erro) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
+            cancelarTransacao($this->pdo);
 
             if ($erro instanceof DomainException) {
-                responderJson([
-                    'erro' => $erro->getMessage()
-                ], $erro->getCode());
+                responderErro($erro->getMessage(), $erro->getCode());
 
                 return;
             }
@@ -278,10 +258,8 @@ class PedidoLevantamentoController
                     true
                 )
             ) {
-                responderJson([
-                    'erro' => 'Ocorreu um conflito. '
-                        . 'Tenta novamente.'
-                ], 409);
+                responderErro('Ocorreu um conflito. '
+                    . 'Tenta novamente.', 409);
 
                 return;
             }

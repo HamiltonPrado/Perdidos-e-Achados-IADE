@@ -2,13 +2,6 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../models/Utilizador.php';
-require_once __DIR__ . '/../validators/PerfilValidator.php';
-require_once __DIR__ . '/../validators/FotoValidator.php';
-require_once __DIR__ . '/../middleware/autenticacao.php';
-require_once __DIR__ . '/../middleware/csrf.php';
-require_once __DIR__ . '/../helpers/resposta.php';
-
 // Perfil da conta com sessão iniciada: editar o nome e a fotografia.
 // O email e o perfil (aluno/equipa) não se editam aqui.
 class PerfilController
@@ -39,11 +32,11 @@ class PerfilController
         $removerFoto = in_array($campos['removerFoto'] ?? null, [true, 'true', '1', 1], true);
 
         if ($temFoto && $removerFoto) {
-            responderJson(['erro' => 'Envia uma foto nova ou pede para a remover, não as duas coisas.'], 422);
+            responderErro('Envia uma foto nova ou pede para a remover, não as duas coisas.', 422);
         }
 
         if ($nome === null && !$temFoto && !$removerFoto) {
-            responderJson(['erro' => 'Não há nada para alterar: envia o nome, uma foto ou removerFoto.'], 422);
+            responderErro('Não há nada para alterar: envia o nome, uma foto ou removerFoto.', 422);
         }
 
         // Valida a foto antes de gravar o que quer que seja.
@@ -66,9 +59,7 @@ class PerfilController
 
             $this->pdo->commit();
         } catch (Throwable $erro) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
+            cancelarTransacao($this->pdo);
 
             throw $erro;
         }
@@ -90,7 +81,7 @@ class PerfilController
         $foto = $this->utilizadores->lerFoto($utilizador['id']);
 
         if ($foto === null) {
-            responderJson(['erro' => 'Esta conta não tem fotografia de perfil.'], 404);
+            responderErro('Esta conta não tem fotografia de perfil.', 404);
         }
 
         http_response_code(200);
@@ -114,11 +105,11 @@ class PerfilController
             try {
                 $dados = json_decode(file_get_contents('php://input'), true, 8, JSON_THROW_ON_ERROR);
             } catch (JsonException) {
-                responderJson(['erro' => 'O JSON enviado é inválido.'], 400);
+                responderErro('O JSON enviado é inválido.', 400);
             }
 
             if (!is_array($dados)) {
-                responderJson(['erro' => 'O JSON enviado é inválido.'], 400);
+                responderErro('O JSON enviado é inválido.', 400);
             }
 
             return [$dados, false];
@@ -128,7 +119,7 @@ class PerfilController
             try {
                 [$_POST, $_FILES] = request_parse_body();
             } catch (RequestParseBodyException) {
-                responderJson(['erro' => 'Não foi possível ler o formulário enviado (a foto pode ser grande demais).'], 413);
+                responderErro('Não foi possível ler o formulário enviado (a foto pode ser grande demais).', 413);
             }
 
             $temFoto = isset($_FILES['foto']) && ($_FILES['foto']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
@@ -136,8 +127,6 @@ class PerfilController
             return [$_POST, $temFoto];
         }
 
-        responderJson([
-            'erro' => 'O pedido deve usar multipart/form-data ou application/json.'
-        ], 415);
+        responderErro('O pedido deve usar multipart/form-data ou application/json.', 415);
     }
 }

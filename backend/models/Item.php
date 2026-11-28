@@ -2,11 +2,6 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/item/ItemConsultas.php';
-
-require_once __DIR__ . '/item/ItemRegistos.php';
-require_once __DIR__ . '/item/ItemGestao.php';
-
 class Item
 {
     use ItemRegistos;

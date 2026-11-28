@@ -20,9 +20,7 @@ trait DevolucaoManual
             $recebedor === null
             || (int) $recebedor['ativo'] !== 1
         ) {
-            responderJson([
-                'erro' => 'A pessoa indicada não existe ou está inativa.'
-            ], 422);
+            responderErro('A pessoa indicada não existe ou está inativa.', 422);
         }
 
         $perdidoId = $dados['item_perdido_id'];
@@ -174,34 +172,24 @@ trait DevolucaoManual
             $this->pdo->commit();
 
         } catch (DomainException $erro) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
+            cancelarTransacao($this->pdo);
 
-            responderJson([
-                'erro' => $erro->getMessage()
-            ], $erro->getCode());
+            responderErro($erro->getMessage(), $erro->getCode());
 
         } catch (Throwable $erro) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
+            cancelarTransacao($this->pdo);
 
             if ($erro instanceof PDOException) {
                 $codigo = (int) ($erro->errorInfo[1] ?? 0);
 
                 if ($codigo === 1062) {
-                    responderJson([
-                        'erro' => 'Já existe uma devolução associada '
-                            . 'a um dos artigos ou à correspondência.'
-                    ], 409);
+                    responderErro('Já existe uma devolução associada '
+                        . 'a um dos artigos ou à correspondência.', 409);
                 }
 
                 if ($codigo === 1452) {
-                    responderJson([
-                        'erro' => 'Uma das associações da devolução '
-                            . 'deixou de ser válida. Atualiza os dados.'
-                    ], 422);
+                    responderErro('Uma das associações da devolução '
+                        . 'deixou de ser válida. Atualiza os dados.', 422);
                 }
             }
 

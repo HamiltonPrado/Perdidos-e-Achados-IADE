@@ -23,18 +23,14 @@ trait DevolucaoPorCodigo
             strlen($codigo) !== 8
             || strspn($codigo, $alfabeto) !== 8
         ) {
-            responderJson([
-                'erro' => 'Indica um código válido de 8 caracteres.'
-            ], 422);
+            responderErro('Indica um código válido de 8 caracteres.', 422);
         }
         // Lê os IDs do achado e do perdido, se existir, para os bloquear por ordem.
         $referencia = $this->pedidosLevantamento
             ->procurarValidoPorCodigo($codigo);
 
         if ($referencia === null) {
-            responderJson([
-                'erro' => 'Código inválido, expirado ou indisponível.'
-            ], 409);
+            responderErro('Código inválido, expirado ou indisponível.', 409);
         }
 
         $achadoId = (int) $referencia['item_achado_id'];
@@ -149,14 +145,10 @@ trait DevolucaoPorCodigo
                 return;
 
             } catch (Throwable $erro) {
-                if ($this->pdo->inTransaction()) {
-                    $this->pdo->rollBack();
-                }
+                cancelarTransacao($this->pdo);
 
                 if ($erro instanceof DomainException) {
-                    responderJson([
-                        'erro' => $erro->getMessage()
-                    ], $erro->getCode());
+                    responderErro($erro->getMessage(), $erro->getCode());
 
                     return;
                 }
@@ -180,10 +172,8 @@ trait DevolucaoPorCodigo
                             true
                         )
                     ) {
-                        responderJson([
-                            'erro' => 'Já existe uma entrega ou ocorreu '
-                                . 'um conflito. Atualiza os dados.'
-                        ], 409);
+                        responderErro('Já existe uma entrega ou ocorreu '
+                            . 'um conflito. Atualiza os dados.', 409);
 
                         return;
                     }

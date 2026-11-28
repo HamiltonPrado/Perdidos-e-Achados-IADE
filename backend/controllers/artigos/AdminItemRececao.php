@@ -29,18 +29,14 @@ trait AdminItemRececao
             $this->pdo->commit();
 
         } catch (Throwable $erro) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
+            cancelarTransacao($this->pdo);
 
             if (
                 $erro instanceof PDOException
                 && (int) ($erro->errorInfo[1] ?? 0) === 1452
             ) {
-                responderJson([
-                    'erro' => 'Não foi possível associar o registo. '
-                        . 'Confirma a categoria, o local e o ponto de recolha.'
-                ], 422);
+                responderErro('Não foi possível associar o registo. '
+                    . 'Confirma a categoria, o local e o ponto de recolha.', 422);
             }
 
             throw $erro;
@@ -123,29 +119,21 @@ trait AdminItemRececao
             $this->pdo->commit();
 
         } catch (DomainException $erro) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
+            cancelarTransacao($this->pdo);
 
-            responderJson([
-                'erro' => $erro->getMessage()
-            ], $erro->getCode());
+            responderErro($erro->getMessage(), $erro->getCode());
 
             return;
 
         } catch (Throwable $erro) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
+            cancelarTransacao($this->pdo);
 
             if (
                 $erro instanceof PDOException
                 && (int) ($erro->errorInfo[1] ?? 0) === 1452
             ) {
-                responderJson([
-                    'erro' => 'Não foi possível associar a receção. '
-                        . 'Confirma o ponto de recolha selecionado.'
-                ], 422);
+                responderErro('Não foi possível associar a receção. '
+                    . 'Confirma o ponto de recolha selecionado.', 422);
 
                 return;
             }

@@ -2,11 +2,6 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../models/Notificacao.php';
-require_once __DIR__ . '/../helpers/resposta.php';
-require_once __DIR__ . '/../middleware/autenticacao.php';
-require_once __DIR__ . '/../middleware/csrf.php';
-
 class NotificacaoController
 {
     private PDO $pdo;
@@ -54,9 +49,7 @@ class NotificacaoController
         );
 
         if (!$encontrada) {
-            responderJson([
-                'erro' => 'Notificação não encontrada.'
-            ], 404);
+            responderErro('Notificação não encontrada.', 404);
         }
 
         responderJson([

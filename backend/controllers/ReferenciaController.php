@@ -2,11 +2,6 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../models/Categoria.php';
-require_once __DIR__ . '/../models/Local.php';
-require_once __DIR__ . '/../models/PontoRecolha.php';
-require_once __DIR__ . '/../helpers/resposta.php';
-
 class ReferenciaController
 {
     private Categoria $categorias;

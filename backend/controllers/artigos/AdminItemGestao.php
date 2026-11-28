@@ -16,9 +16,7 @@ trait AdminItemGestao
         $artigo = $this->artigos->procurarParaGestao($id);
 
         if ($artigo === null) {
-            responderJson([
-                'erro' => 'Artigo não encontrado.',
-            ], 404);
+            responderErro('Artigo não encontrado.', 404);
 
             return;
         }
@@ -101,39 +99,29 @@ trait AdminItemGestao
             $this->pdo->commit();
 
         } catch (DomainException $erro) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
+            cancelarTransacao($this->pdo);
 
-            responderJson([
-                'erro' => $erro->getMessage(),
-            ], $erro->getCode());
+            responderErro($erro->getMessage(), $erro->getCode());
 
             return;
 
         } catch (Throwable $erro) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
+            cancelarTransacao($this->pdo);
 
             if ($erro instanceof PDOException) {
                 $codigo = (int) ($erro->errorInfo[1] ?? 0);
 
                 if ($codigo === 1452) {
-                    responderJson([
-                        'erro' => 'Não foi possível associar o registo. '
-                            . 'Confirma a categoria, o local '
-                            . 'e o ponto de recolha.',
-                    ], 422);
+                    responderErro('Não foi possível associar o registo. '
+                        . 'Confirma a categoria, o local '
+                        . 'e o ponto de recolha.', 422);
 
                     return;
                 }
 
                 if (in_array($codigo, [1213, 1205], true)) {
-                    responderJson([
-                        'erro' => 'Ocorreu um conflito. '
-                            . 'Atualiza os dados e tenta novamente.',
-                    ], 409);
+                    responderErro('Ocorreu um conflito. '
+                        . 'Atualiza os dados e tenta novamente.', 409);
 
                     return;
                 }
@@ -169,27 +157,21 @@ trait AdminItemGestao
         $artigo = $this->artigos->procurarPorId($id);
 
         if ($artigo === null) {
-            responderJson([
-                'erro' => 'Artigo não encontrado.'
-            ], 404);
+            responderErro('Artigo não encontrado.', 404);
         }
 
         // Se o artigo já está arquivado, responde com sucesso sem voltar a alterá-lo.
         if ($artigo['estado'] !== 'arquivado') {
             if ($artigo['estado'] !== 'ativo') {
-                responderJson([
-                    'erro' => 'Só é possível arquivar artigos ativos.'
-                ], 409);
+                responderErro('Só é possível arquivar artigos ativos.', 409);
             }
 
             $alterado = $this->artigos->arquivar($id);
 
             // Se o artigo mudou depois da consulta inicial, não continua com dados antigos.
             if (!$alterado) {
-                responderJson([
-                    'erro' => 'O artigo foi alterado entretanto. '
-                        . 'Atualiza os dados antes de tentar novamente.'
-                ], 409);
+                responderErro('O artigo foi alterado entretanto. '
+                    . 'Atualiza os dados antes de tentar novamente.', 409);
             }
         }
 

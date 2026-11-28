@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../helpers/resposta.php';
-
 class FotoValidator
 {
     // Valida a fotografia enviada no campo "foto".
@@ -17,17 +15,13 @@ class FotoValidator
             || !isset($ficheiro['error'])
             || !is_int($ficheiro['error'])
         ) {
-            responderJson([
-                'erro' => 'Envia uma fotografia no campo foto.'
-            ], 422);
+            responderErro('Envia uma fotografia no campo foto.', 422);
         }
 
         $erroUpload = $ficheiro['error'];
 
         if ($erroUpload === UPLOAD_ERR_NO_FILE) {
-            responderJson([
-                'erro' => 'Seleciona uma fotografia.'
-            ], 422);
+            responderErro('Seleciona uma fotografia.', 422);
         }
 
         // Verifica se o PHP recusou a fotografia por exceder o tamanho permitido.
@@ -35,15 +29,11 @@ class FotoValidator
             $erroUpload === UPLOAD_ERR_INI_SIZE
             || $erroUpload === UPLOAD_ERR_FORM_SIZE
         ) {
-            responderJson([
-                'erro' => 'A fotografia ultrapassa o tamanho permitido.'
-            ], 413);
+            responderErro('A fotografia ultrapassa o tamanho permitido.', 413);
         }
 
         if ($erroUpload === UPLOAD_ERR_PARTIAL) {
-            responderJson([
-                'erro' => 'O envio da fotografia ficou incompleto.'
-            ], 400);
+            responderErro('O envio da fotografia ficou incompleto.', 400);
         }
 
         if ($erroUpload !== UPLOAD_ERR_OK) {
@@ -59,9 +49,7 @@ class FotoValidator
             !is_string($caminho)
             || !is_uploaded_file($caminho)
         ) {
-            responderJson([
-                'erro' => 'O ficheiro enviado não é válido.'
-            ], 422);
+            responderErro('O ficheiro enviado não é válido.', 422);
         }
 
         // Recusa fotografias com mais de 2 MiB (2 × 1024 × 1024 bytes).
@@ -74,15 +62,11 @@ class FotoValidator
         }
 
         if ($tamanho === 0) {
-            responderJson([
-                'erro' => 'A fotografia está vazia.'
-            ], 422);
+            responderErro('A fotografia está vazia.', 422);
         }
 
         if ($tamanho > 2 * 1024 * 1024) {
-            responderJson([
-                'erro' => 'A fotografia deve ter, no máximo, 2 MB.'
-            ], 413);
+            responderErro('A fotografia deve ter, no máximo, 2 MB.', 413);
         }
 
         // Verifica se o conteúdo é JPEG ou PNG; a extensão do nome não é suficiente.
@@ -90,9 +74,7 @@ class FotoValidator
         $mime = $detetor->file($caminho);
 
         if (!in_array($mime, ['image/jpeg', 'image/png'], true)) {
-            responderJson([
-                'erro' => 'Apenas são permitidas imagens JPEG ou PNG.'
-            ], 422);
+            responderErro('Apenas são permitidas imagens JPEG ou PNG.', 422);
         }
 
         // Lê o conteúdo da fotografia para o guardar na base de dados.

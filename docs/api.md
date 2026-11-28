@@ -1,6 +1,6 @@
 # Contrato da API
 
-Este documento descreve as **39 rotas implementadas** em `backend/routes/grupos`. Os caminhos já incluem `/api`. A origem depende da configuração do Apache; por exemplo, `http://localhost:8888`. A porta do frontend não define a porta do backend.
+Este documento descreve as **43 rotas implementadas**, todas listadas numa tabela em `backend/routes/api.php`. Os caminhos já incluem `/api`. A origem depende da configuração do Apache; por exemplo, `http://localhost:8888`. A porta do frontend não define a porta do backend.
 
 **Só a equipa com o papel `admin` confirma a receção, define a pergunta e a resposta esperada, decide reclamações e confirma entregas.** Quem encontra o objeto apenas o regista e entrega à equipa.
 

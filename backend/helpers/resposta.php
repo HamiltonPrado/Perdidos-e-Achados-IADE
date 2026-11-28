@@ -12,3 +12,9 @@ function responderJson(array $dados, int $codigo = 200): void
 
     exit;
 }
+
+// Resposta de erro: {"erro": "<mensagem>"} com o código HTTP indicado. Termina o pedido.
+function responderErro(string $mensagem, int $codigo): void
+{
+    responderJson(['erro' => $mensagem], $codigo);
+}

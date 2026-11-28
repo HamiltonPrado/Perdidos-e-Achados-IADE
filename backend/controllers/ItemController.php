@@ -2,13 +2,6 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../models/Item.php';
-require_once __DIR__ . '/../helpers/resposta.php';
-require_once __DIR__ . '/../middleware/autenticacao.php';
-require_once __DIR__ . '/../middleware/csrf.php';
-require_once __DIR__ . '/../middleware/administrador.php';
-require_once __DIR__ . '/../validators/ItemValidator.php';
-require_once __DIR__ . '/../models/TarefaIa.php';
 class ItemController
 {
     private PDO $pdo;
@@ -62,18 +55,14 @@ class ItemController
             $this->pdo->commit();
 
         } catch (Throwable $erro) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
+            cancelarTransacao($this->pdo);
 
             if (
                 $erro instanceof PDOException
                 && (int) ($erro->errorInfo[1] ?? 0) === 1452
             ) {
-                responderJson([
-                    'erro' => 'Não foi possível associar o registo. '
-                        . 'Confirma a categoria e o local selecionados.'
-                ], 422);
+                responderErro('Não foi possível associar o registo. '
+                    . 'Confirma a categoria e o local selecionados.', 422);
             }
 
             throw $erro;
@@ -105,24 +94,18 @@ class ItemController
             $artigo === null
             || (int) $artigo['user_id'] !== $utilizador['id']
         ) {
-            responderJson([
-                'erro' => 'Artigo não encontrado.'
-            ], 404);
+            responderErro('Artigo não encontrado.', 404);
         }
 
         // A opção "Já encontrei" aplica-se apenas aos perdidos.
         if ($artigo['tipo'] !== 'lost') {
-            responderJson([
-                'erro' => 'Esta operação aplica-se apenas a objetos perdidos.'
-            ], 409);
+            responderErro('Esta operação aplica-se apenas a objetos perdidos.', 409);
         }
 
         // Se o perdido já foi marcado como resolvido, responde com sucesso sem o alterar.
         if ($artigo['estado'] !== 'resolvido') {
             if ($artigo['estado'] !== 'ativo') {
-                responderJson([
-                    'erro' => 'Só podes resolver um objeto perdido ativo.'
-                ], 409);
+                responderErro('Só podes resolver um objeto perdido ativo.', 409);
             }
 
             $alterado = $this->artigos->marcarResolvido(
@@ -133,10 +116,8 @@ class ItemController
             // Outra operação pode ter alterado o estado depois da consulta;
             // confirma o resultado antes de responder ao utilizador.
             if (!$alterado) {
-                responderJson([
-                    'erro' => 'O artigo foi alterado entretanto. '
-                        . 'Atualiza os dados antes de tentar novamente.'
-                ], 409);
+                responderErro('O artigo foi alterado entretanto. '
+                    . 'Atualiza os dados antes de tentar novamente.', 409);
             }
         }
 
@@ -159,9 +140,7 @@ class ItemController
         $artigo = $this->artigos->procurarPorId($id);
 
         if ($artigo === null) {
-            responderJson([
-                'erro' => 'Artigo não encontrado.'
-            ], 404);
+            responderErro('Artigo não encontrado.', 404);
         }
 
         $pertenceAoUtilizador =
@@ -184,9 +163,7 @@ class ItemController
             && !$eAdministrador
                        && !$eArtigoDisponivel
         ) {
-            responderJson([
-                'erro' => 'Artigo não encontrado.'
-            ], 404);
+            responderErro('Artigo não encontrado.', 404);
         }
 
         // Seleciona os campos que um aluno pode consultar, deixando de fora os dados internos.
@@ -241,9 +218,7 @@ class ItemController
             );
 
         if (!$podeVer) {
-            responderJson([
-                'erro' => 'Artigo não encontrado.'
-            ], 404);
+            responderErro('Artigo não encontrado.', 404);
         }
 
         responderJson([
@@ -268,9 +243,7 @@ class ItemController
         );
 
         if ($pagina === false) {
-            responderJson([
-                'erro' => 'Página inválida.'
-            ], 422);
+            responderErro('Página inválida.', 422);
         }
 
         $limite = 20;
@@ -306,9 +279,7 @@ class ItemController
         );
 
         if ($pagina === false) {
-            responderJson([
-                'erro' => 'Página inválida.'
-            ], 422);
+            responderErro('Página inválida.', 422);
 
             return;
         }
@@ -355,9 +326,7 @@ class ItemController
             );
 
             if ($id === false) {
-                responderJson([
-                    'erro' => 'Filtro de ' . $campo . ' inválido.'
-                ], 422);
+                responderErro('Filtro de ' . $campo . ' inválido.', 422);
             }
 
             $filtros[$campo] = $id;
@@ -366,18 +335,14 @@ class ItemController
         $q = $_GET['q'] ?? '';
 
         if (!is_string($q)) {
-            responderJson([
-                'erro' => 'Pesquisa inválida.'
-            ], 422);
+            responderErro('Pesquisa inválida.', 422);
         }
 
         $q = trim($q);
 
         if ($q !== '') {
             if (mb_strlen($q) > 100) {
-                responderJson([
-                    'erro' => 'A pesquisa pode ter no máximo 100 caracteres.'
-                ], 422);
+                responderErro('A pesquisa pode ter no máximo 100 caracteres.', 422);
             }
 
             $filtros['q'] = $q;
@@ -386,9 +351,7 @@ class ItemController
         $ordem = $_GET['ordem'] ?? 'recentes';
 
         if (!in_array($ordem, ['recentes', 'antigos'], true)) {
-            responderJson([
-                'erro' => 'Ordem inválida.'
-            ], 422);
+            responderErro('Ordem inválida.', 422);
         }
 
         $filtros['ordem'] = $ordem;
@@ -412,10 +375,8 @@ class ItemController
             );
         } catch (PDOException $erro) {
             if ((int) ($erro->errorInfo[1] ?? 0) === 1452) {
-                responderJson([
-                    'erro' => 'Não foi possível associar o registo. '
-                        . 'Confirma a categoria e o local selecionados.'
-                ], 422);
+                responderErro('Não foi possível associar o registo. '
+                    . 'Confirma a categoria e o local selecionados.', 422);
 
                 return;
             }

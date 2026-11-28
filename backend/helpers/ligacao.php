@@ -14,3 +14,11 @@ function obterLigacao(): PDO
 
     return $pdo;
 }
+
+// Desfaz a transação em curso, se houver uma (usado nos catch, depois de uma falha).
+function cancelarTransacao(PDO $pdo): void
+{
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+}

@@ -2,14 +2,6 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../models/Item.php';
-require_once __DIR__ . '/../models/FotoItem.php';
-require_once __DIR__ . '/../validators/FotoValidator.php';
-require_once __DIR__ . '/../middleware/autenticacao.php';
-require_once __DIR__ . '/../middleware/csrf.php';
-require_once __DIR__ . '/../helpers/resposta.php';
-require_once __DIR__ . '/../models/TarefaIa.php';
-
 class FotoController
 {
     private PDO $pdo;
@@ -45,9 +37,7 @@ class FotoController
             if ($artigo === null) {
                 $this->pdo->rollBack();
 
-                responderJson([
-                    'erro' => 'Artigo não encontrado.'
-                ], 404);
+                responderErro('Artigo não encontrado.', 404);
             }
 
             // A equipa pode alterar fotografias de artigos ativos.
@@ -68,18 +58,14 @@ class FotoController
             if (!$eAdministrador && !$eArtigoDoUtilizador) {
                 $this->pdo->rollBack();
 
-                responderJson([
-                    'erro' => 'Artigo não encontrado.'
-                ], 404);
+                responderErro('Artigo não encontrado.', 404);
             }
 
             if ($artigo['estado'] !== 'ativo') {
                 $this->pdo->rollBack();
 
-                responderJson([
-                    'erro' => 'Só é possível adicionar fotografias '
-                        . 'a artigos ativos.'
-                ], 409);
+                responderErro('Só é possível adicionar fotografias '
+                    . 'a artigos ativos.', 409);
             }
 
             // Guarda a fotografia; mais abaixo decide se já pode agendar a análise da IA.
@@ -108,9 +94,7 @@ class FotoController
             $this->pdo->commit();
 
         } catch (Throwable $erro) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
+            cancelarTransacao($this->pdo);
 
             throw $erro;
         }
@@ -134,9 +118,7 @@ class FotoController
         $artigo = $this->artigos->procurarPorId($itemId);
 
         if (!$this->podeConsultarArtigo($artigo, $utilizador)) {
-            responderJson([
-                'erro' => 'Artigo não encontrado.'
-            ], 404);
+            responderErro('Artigo não encontrado.', 404);
         }
 
         $fotos = $this->fotografias->listarPorArtigo($itemId);
@@ -155,9 +137,7 @@ class FotoController
         $foto = $this->fotografias->procurarPorId($id);
 
         if ($foto === null) {
-            responderJson([
-                'erro' => 'Fotografia não encontrada.'
-            ], 404);
+            responderErro('Fotografia não encontrada.', 404);
         }
 
         $artigo = $this->artigos->procurarPorId(
@@ -165,9 +145,7 @@ class FotoController
         );
 
         if (!$this->podeConsultarArtigo($artigo, $utilizador)) {
-            responderJson([
-                'erro' => 'Fotografia não encontrada.'
-            ], 404);
+            responderErro('Fotografia não encontrada.', 404);
         }
 
         // Indica ao browser que a resposta é uma imagem, em vez de texto JSON.
@@ -190,9 +168,7 @@ class FotoController
         $foto = $this->fotografias->procurarPorId($id);
 
         if ($foto === null) {
-            responderJson([
-                'erro' => 'Fotografia não encontrada.'
-            ], 404);
+            responderErro('Fotografia não encontrada.', 404);
         }
 
         $itemId = (int) $foto['item_id'];
@@ -208,9 +184,7 @@ class FotoController
             if ($artigo === null) {
                 $this->pdo->rollBack();
 
-                responderJson([
-                    'erro' => 'Fotografia não encontrada.'
-                ], 404);
+                responderErro('Fotografia não encontrada.', 404);
             }
 
             // Só a equipa ou um autor com permissão para adicionar fotos pode removê-las.
@@ -229,18 +203,14 @@ class FotoController
             if (!$eAdministrador && !$eArtigoDoUtilizador) {
                 $this->pdo->rollBack();
 
-                responderJson([
-                    'erro' => 'Fotografia não encontrada.'
-                ], 404);
+                responderErro('Fotografia não encontrada.', 404);
             }
 
             if ($artigo['estado'] !== 'ativo') {
                 $this->pdo->rollBack();
 
-                responderJson([
-                    'erro' => 'Só é possível remover fotografias '
-                        . 'de artigos ativos.'
-                ], 409);
+                responderErro('Só é possível remover fotografias '
+                    . 'de artigos ativos.', 409);
             }
 
             $apagada = $this->fotografias->apagar($id, $itemId);
@@ -249,9 +219,7 @@ class FotoController
             if (!$apagada) {
                 $this->pdo->rollBack();
 
-                responderJson([
-                    'erro' => 'Fotografia não encontrada.'
-                ], 404);
+                responderErro('Fotografia não encontrada.', 404);
             }
 
             // Prepara uma nova análise com as fotos que ficaram;
@@ -275,9 +243,7 @@ class FotoController
             $this->pdo->commit();
 
         } catch (Throwable $erro) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
+            cancelarTransacao($this->pdo);
 
             throw $erro;
         }

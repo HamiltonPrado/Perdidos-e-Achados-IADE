@@ -15,9 +15,7 @@ trait ReclamacaoReabertura
         $referencia = $this->reclamacoes->procurarPorId($id);
 
         if ($referencia === null) {
-            responderJson([
-                'erro' => 'Reclamação não encontrada.',
-            ], 404);
+            responderErro('Reclamação não encontrada.', 404);
 
             return;
         }
@@ -107,14 +105,10 @@ trait ReclamacaoReabertura
             $this->pdo->commit();
 
         } catch (Throwable $erro) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
+            cancelarTransacao($this->pdo);
 
             if ($erro instanceof DomainException) {
-                responderJson([
-                    'erro' => $erro->getMessage(),
-                ], $erro->getCode());
+                responderErro($erro->getMessage(), $erro->getCode());
 
                 return;
             }
@@ -127,10 +121,8 @@ trait ReclamacaoReabertura
                     true
                 )
             ) {
-                responderJson([
-                    'erro' => 'Ocorreu um conflito. '
-                        . 'Atualiza os dados e tenta novamente.',
-                ], 409);
+                responderErro('Ocorreu um conflito. '
+                    . 'Atualiza os dados e tenta novamente.', 409);
 
                 return;
             }

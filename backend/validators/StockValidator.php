@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../helpers/resposta.php';
-
 class StockValidator
 {
     // Verifica os campos localizacao_stock e observacoes_internas enviados pela equipa.
@@ -30,10 +28,8 @@ class StockValidator
             }
 
             if (!is_string($valor)) {
-                responderJson([
-                    'erro' => 'O campo ' . $campo
-                        . ' deve ser texto ou null.',
-                ], 422);
+                responderErro('O campo ' . $campo
+                    . ' deve ser texto ou null.', 422);
             }
 
             $valor = trim($valor);
@@ -49,14 +45,12 @@ class StockValidator
                 : '/\A.{1,1000}\z/us';
 
             if (preg_match($padrao, $valor) !== 1) {
-                responderJson([
-                    'erro' => 'O campo ' . $campo
-                        . ' deve ter até ' . $limite
-                        . ' caracteres.'
-                        . ($campo === 'localizacao_stock'
-                            ? ' Usa uma única linha.'
-                            : ''),
-                ], 422);
+                responderErro('O campo ' . $campo
+                    . ' deve ter até ' . $limite
+                    . ' caracteres.'
+                    . ($campo === 'localizacao_stock'
+                    ? ' Usa uma única linha.'
+                    : ''), 422);
             }
 
             $resultado[$campo] = $valor;

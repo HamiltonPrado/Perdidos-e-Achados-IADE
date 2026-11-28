@@ -2,17 +2,6 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../models/Item.php';
-require_once __DIR__ . '/../helpers/resposta.php';
-require_once __DIR__ . '/../middleware/administrador.php';
-require_once __DIR__ . '/../middleware/csrf.php';
-require_once __DIR__ . '/../validators/ItemValidator.php';
-require_once __DIR__ . '/../models/TarefaIa.php';
-require_once __DIR__ . '/../validators/RecepcaoValidator.php';
-require_once __DIR__ . '/../models/Reclamacao.php';
-require_once __DIR__ . '/artigos/AdminItemRececao.php';
-require_once __DIR__ . '/artigos/AdminItemGestao.php';
-
 class AdminItemController
 {
     use AdminItemRececao;
@@ -52,9 +41,7 @@ class AdminItemController
         $artigo = $this->artigos->procurarParaGestao($id);
 
         if ($artigo === null) {
-            responderJson([
-                'erro' => 'Artigo não encontrado.',
-            ], 404);
+            responderErro('Artigo não encontrado.', 404);
 
             return;
         }

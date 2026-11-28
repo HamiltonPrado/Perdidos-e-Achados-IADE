@@ -2,9 +2,6 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../helpers/resposta.php';
-require_once __DIR__ . '/../middleware/administrador.php';
-
 // Estado da base de dados para a equipa e para o laboratório da API (testar-api.html):
 // que nós existem, quais respondem, se estão sincronizados (Galera) e se têm os mesmos dados.
 class EstadoBdController

@@ -2,20 +2,6 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../models/Item.php';
-require_once __DIR__ . '/../models/Utilizador.php';
-require_once __DIR__ . '/../models/Devolucao.php';
-require_once __DIR__ . '/../models/Correspondencia.php';
-require_once __DIR__ . '/../validators/DevolucaoValidator.php';
-require_once __DIR__ . '/../middleware/administrador.php';
-require_once __DIR__ . '/../middleware/csrf.php';
-require_once __DIR__ . '/../helpers/resposta.php';
-require_once __DIR__ . '/../models/PedidoLevantamento.php';
-require_once __DIR__ . '/../models/Notificacao.php';
-
-require_once __DIR__ . '/devolucoes/DevolucaoManual.php';
-require_once __DIR__ . '/devolucoes/DevolucaoPorCodigo.php';
-
 class DevolucaoController
 {
     use DevolucaoManual;

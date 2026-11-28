@@ -2,12 +2,6 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../models/Utilizador.php';
-require_once __DIR__ . '/../models/TentativaLogin.php';
-require_once __DIR__ . '/../helpers/resposta.php';
-require_once __DIR__ . '/../helpers/sessao.php';
-require_once __DIR__ . '/../middleware/autenticacao.php';
-
 class AutenticacaoController
 {
     private PDO $pdo;
@@ -23,28 +17,7 @@ class AutenticacaoController
 
     public function entrar(): void
     {
-        $tipoConteudo = strtolower(
-            trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0])
-        );
-
-        if ($tipoConteudo !== 'application/json') {
-            responderJson([
-                'erro' => 'O pedido deve usar Content-Type: application/json.'
-            ], 415);
-        }
-
-        try {
-            $dados = json_decode(
-                file_get_contents('php://input'),
-                true,
-                32,
-                JSON_THROW_ON_ERROR
-            );
-        } catch (JsonException $erro) {
-            responderJson([
-                'erro' => 'O JSON enviado é inválido.'
-            ], 400);
-        }
+        $dados = lerCorpoJson();
 
         if (
             !is_array($dados)
@@ -52,9 +25,7 @@ class AutenticacaoController
             || !is_string($dados['email'])
             || !is_string($dados['password'])
         ) {
-            responderJson([
-                'erro' => 'Envia o email e a password como texto.'
-            ], 422);
+            responderErro('Envia o email e a password como texto.', 422);
         }
 
         $email = trim($dados['email']);
@@ -66,9 +37,7 @@ class AutenticacaoController
             || $password === ''
             || strlen($password) > 4096
         ) {
-            responderJson([
-                'erro' => 'Preenche um email válido e a password.'
-            ], 422);
+            responderErro('Preenche um email válido e a password.', 422);
         }
 
         // Limite de tentativas: conta por email, quer a conta exista quer não
@@ -78,19 +47,15 @@ class AutenticacaoController
 
         if ($espera > 0) {
             header('Retry-After: ' . $espera);
-            responderJson([
-                'erro' => 'Demasiadas tentativas falhadas. Tenta outra vez daqui a '
-                    . max(1, (int) ceil($espera / 60)) . ' min.'
-            ], 429);
+            responderErro('Demasiadas tentativas falhadas. Tenta outra vez daqui a '
+                . max(1, (int) ceil($espera / 60)) . ' min.', 429);
         }
 
         $utilizador = $this->autenticar($email, $password);
 
         if ($utilizador === null) {
             $this->tentativas->registarFalha($emailNormalizado);
-            responderJson([
-                'erro' => 'Email ou password incorretos.'
-            ], 401);
+            responderErro('Email ou password incorretos.', 401);
         }
 
         $this->tentativas->limpar($emailNormalizado);
@@ -124,9 +89,7 @@ class AutenticacaoController
 
             error_log($erro->getMessage());
 
-            responderJson([
-                'erro' => 'Não foi possível criar a sessão.'
-            ], 503);
+            responderErro('Não foi possível criar a sessão.', 503);
         }
 
         responderJson([
@@ -158,9 +121,7 @@ class AutenticacaoController
         if (!is_int($userId) || $userId <= 0) {
             session_abort();
 
-            responderJson([
-                'erro' => 'Não existe uma sessão autenticada.'
-            ], 401);
+            responderErro('Não existe uma sessão autenticada.', 401);
         }
 
         // Confirma que o código CSRF recebido é o que foi criado no login desta sessão.
@@ -174,9 +135,7 @@ class AutenticacaoController
         ) {
             session_abort();
 
-            responderJson([
-                'erro' => 'Token CSRF inválido.'
-            ], 403);
+            responderErro('Token CSRF inválido.', 403);
         }
 
         $parametros = session_get_cookie_params();

@@ -2,20 +2,6 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../models/Item.php';
-require_once __DIR__ . '/../models/Reclamacao.php';
-require_once __DIR__ . '/../models/Notificacao.php';
-require_once __DIR__ . '/../validators/ReclamacaoValidator.php';
-require_once __DIR__ . '/../middleware/autenticacao.php';
-require_once __DIR__ . '/../middleware/csrf.php';
-require_once __DIR__ . '/../helpers/resposta.php';
-require_once __DIR__ . '/../middleware/administrador.php';
-require_once __DIR__ . '/../validators/DecisaoReclamacaoValidator.php';
-
-require_once __DIR__ . '/reclamacoes/ReclamacaoCriacao.php';
-require_once __DIR__ . '/reclamacoes/ReclamacaoDecisao.php';
-require_once __DIR__ . '/reclamacoes/ReclamacaoReabertura.php';
-
 class ReclamacaoController
 {
     use ReclamacaoCriacao;
