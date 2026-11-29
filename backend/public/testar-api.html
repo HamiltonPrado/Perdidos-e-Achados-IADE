@@ -79,7 +79,7 @@
 <div class="card"><h2>04 / Simular falhas (no terminal)</h2><p class="hint">Corre na pasta do projeto. Com 3 nós, o cluster aguenta 1 em baixo sem parar; um nó que volta recebe sozinho o que perdeu.</p><div class="cmds" id="dockerCmds"></div></div></div>
 <div class="card space"><div class="row between"><h2>05 / Logs dos contentores</h2><div class="row"><label class="check-inline"><input type="checkbox" id="logsAuto"> Atualizar a cada 2 s</label><button class="quiet" id="logsAtualizar">Atualizar agora</button></div></div>
 <p class="hint">O que cada contentor está a escrever: arranques, sincronização do Galera, pedidos ao site e erros. As linhas mais recentes ficam no fim.</p>
-<div class="logs-filtros space"><div><label for="logsServico">Contentor</label><select id="logsServico"><option value="galera1">galera1</option><option value="galera2">galera2</option><option value="galera3">galera3</option><option value="api">api</option><option value="frontend">frontend</option><option value="nginx">nginx</option><option value="controlo">controlo (árbitro)</option><option value="autoheal">autoheal</option><option value="backup">backup</option></select></div><div><label for="logsLinhas">Linhas</label><select id="logsLinhas"><option>50</option><option selected>150</option><option>500</option></select></div><div><label for="logsFiltro">Filtrar texto</label><input id="logsFiltro" placeholder="ex.: WSREP, error, POST" autocomplete="off"></div><label class="check-inline" style="align-self:end;padding-bottom:12px"><input type="checkbox" id="logsSemSaude" checked> Esconder verificações de saúde</label></div>
+<div class="logs-filtros space"><div><label for="logsServico">Contentor</label><select id="logsServico"><option value="galera1">galera1</option><option value="galera2">galera2</option><option value="galera3">galera3</option><option value="api1">api1</option><option value="api2">api2</option><option value="frontend1">frontend1</option><option value="frontend2">frontend2</option><option value="nginx">nginx</option><option value="controlo">controlo (árbitro)</option><option value="autoheal">autoheal</option><option value="backup">backup</option></select></div><div><label for="logsLinhas">Linhas</label><select id="logsLinhas"><option>50</option><option selected>150</option><option>500</option></select></div><div><label for="logsFiltro">Filtrar texto</label><input id="logsFiltro" placeholder="ex.: WSREP, error, POST" autocomplete="off"></div><label class="check-inline" style="align-self:end;padding-bottom:12px"><input type="checkbox" id="logsSemSaude" checked> Esconder verificações de saúde</label></div>
 <pre id="logsCaixa" class="response logs-caixa space">Escolhe um contentor e carrega em «Atualizar agora».</pre><p class="hint" id="logsInfo"></p></div>
 </section>
 </main></div></div><div id="toast" class="hidden" role="status"></div>
@@ -261,8 +261,9 @@ const comandosDocker=[
  ['Voltar a ligar esse nó','docker compose start galera1'],
  ['Crash de um nó (sem aviso)','docker kill --signal=SIGKILL $(docker compose ps -q galera2)'],
  ['Voltar a ligar o nó do crash','docker compose start galera2'],
- ['Parar a api (o site abre, mas sem dados: só há uma api)','docker compose stop api'],
- ['Parar o frontend (o site não abre; a API continua)','docker compose stop frontend'],
+ ['Parar uma réplica da api (a api2 continua: o site não para)','docker compose stop api1'],
+ ['Voltar a ligar essa réplica','docker compose start api1'],
+ ['Parar uma réplica do frontend (a frontend2 continua)','docker compose stop frontend1'],
  ['Recuperar depois de um crash dos 3 nós','sh docker/galera/recuperar-cluster.sh'],
 ];
 const docker={auto:null,aLer:false,correr:false,ticks:[]};
@@ -299,9 +300,9 @@ function renderCluster(d,erro){
   return `<article class="card node ${cls}"><div class="row between"><h3>${escapeHtml(n.host)}</h3>${n.em_uso?'<span class="tag-uso">em uso</span>':''}</div><div style="margin-top:9px">${estado}</div><dl>${linhas.map(([k,v])=>`<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd>`).join('')}</dl>${n.erro?`<p class="hint">${escapeHtml(n.erro)}</p>`:''}</article>`;
  }).join('');
 }
-const POSICOES={browser:[380,34],frontend:[140,112],nginx:[380,112],controlo:[620,112],api:[380,196],autoheal:[140,196],backup:[620,196],galera1:[150,320],galera2:[380,394],galera3:[610,320]};
-const SUBTITULOS={browser:'127.0.0.1:8080',nginx:'entrada',controlo:'este painel',frontend:'nginx · site',api:'Apache + PHP',autoheal:'vigia',backup:'cópias de hora a hora'};
-const ARESTAS=[['browser','nginx','fluxo'],['nginx','frontend','fluxo'],['nginx','api','fluxo'],['nginx','controlo','apoio'],['autoheal','api','apoio'],['autoheal','frontend','apoio'],['api','galera1','bd'],['api','galera2','bd'],['api','galera3','bd'],['galera1','galera2','rep'],['galera2','galera3','rep'],['galera1','galera3','rep'],['backup','galera3','apoio']];
+const POSICOES={browser:[380,34],autoheal:[140,112],nginx:[380,112],controlo:[620,112],frontend1:[94,206],frontend2:[286,206],api1:[474,206],api2:[666,206],galera1:[150,320],galera2:[380,394],galera3:[610,320],backup:[620,430]};
+const SUBTITULOS={browser:'127.0.0.1:8080',nginx:'entrada',controlo:'este painel',frontend1:'nginx · site',frontend2:'nginx · site',api1:'Apache + PHP',api2:'Apache + PHP',autoheal:'vigia',backup:'cópias de hora a hora'};
+const ARESTAS=[['browser','nginx','fluxo'],['nginx','frontend1','fluxo'],['nginx','frontend2','fluxo'],['nginx','api1','fluxo'],['nginx','api2','fluxo'],['nginx','controlo','apoio'],['autoheal','nginx','apoio'],['api1','galera1','bd'],['api1','galera2','bd'],['api1','galera3','bd'],['api2','galera1','bd'],['api2','galera2','bd'],['api2','galera3','bd'],['galera1','galera2','rep'],['galera2','galera3','rep'],['galera1','galera3','rep'],['backup','galera3','apoio']];
 // O contentor «controlo» vive em /controlo/ (fora de /api/), no mesmo endereço do painel.
 const urlControlo=caminho=>new URL(caminho,$('baseUrl').value.trim().replace(/\/+$/,'').replace(/\/api$/,'')+'/').href;
 async function lerControlo(){
@@ -320,7 +321,7 @@ function estadoDe(nome){
   if(g)return{cls:'ok',sub:`Synced · ${g.cluster_size} nós${n.em_uso?' · em uso':''}`,c,uso:n.em_uso};
  }
  if(c.saude==='starting')return{cls:'aviso',sub:'a arrancar',c};
- if(c.saude==='unhealthy')return{cls:'aviso',sub:nome.startsWith('galera')?'sem maioria / a sincronizar':nome==='api'?'sem base de dados':'unhealthy',c};
+ if(c.saude==='unhealthy')return{cls:'aviso',sub:nome.startsWith('galera')?'sem maioria / a sincronizar':nome.startsWith('api')?'sem base de dados':'unhealthy',c};
  return{cls:'ok',sub:SUBTITULOS[nome]||'a funcionar',c};
 }
 function desenharMapa(){
@@ -329,13 +330,13 @@ function desenharMapa(){
  const linhas=ARESTAS.map(([a,b,tipo])=>{
   const [x1,y1]=POSICOES[a],[x2,y2]=POSICOES[b];let cls='aresta';
   if(tipo==='fluxo'&&vivo(a)&&vivo(b))cls+=' ativa';
-  if(tipo==='bd'){if(docker.cluster?.bd_em_uso===b&&vivo('api'))cls+=' ativa';else if(!vivo(b))cls+=' tracejada';}
+  if(tipo==='bd'){if(docker.cluster?.bd_em_uso===b&&vivo(a))cls+=' ativa';else if(!vivo(b))cls+=' tracejada';}
   if(tipo==='rep'){cls+=' rep';if(vivo(a)&&vivo(b))cls+=' ativa';else cls+=' tracejada';}
   if(tipo==='apoio')cls+=' tracejada';
   return `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
  }).join('');
  const caixas=Object.entries(POSICOES).map(([n,[x,y]])=>{const e=est[n];return `<g class="caixa ${e.cls}${e.uso?' uso':''}"><rect x="${x-88}" y="${y-28}" width="176" height="56"/><text class="nome" x="${x}" y="${y-4}" text-anchor="middle">${n}</text><text class="sub" x="${x}" y="${y+16}" text-anchor="middle">${escapeHtml(e.sub)}</text></g>`;}).join('');
- $('mapa').innerHTML=`<svg viewBox="0 0 760 440" role="img" aria-label="Mapa dos contentores Docker e das ligações entre eles">${linhas}${caixas}</svg>`;
+ $('mapa').innerHTML=`<svg viewBox="0 0 760 470" role="img" aria-label="Mapa dos contentores Docker e das ligações entre eles">${linhas}${caixas}</svg>`;
  const permitidos=docker.controlo?.permitidos||[];
  $('mapaAcoes').innerHTML=permitidos.length?permitidos.map(n=>{const e=est[n],corre=e.c?.estado==='running';const pill=e.cls==='ok'?'green':e.cls==='parado'?'red':'amber';
   return `<div class="acao"><div class="row between"><strong>${escapeHtml(n)}</strong><span class="pill ${pill}">${escapeHtml(e.sub)}</span></div><div class="row" style="margin-top:7px"><button class="quiet" data-acao="parar" data-servico="${n}" ${corre?'':'disabled'}>Parar</button><button class="quiet" data-acao="crash" data-servico="${n}" ${corre?'':'disabled'}>Crash</button><button class="quiet" data-acao="arrancar" data-servico="${n}" ${corre?'disabled':''}>Arrancar</button></div></div>`;}).join('')
@@ -378,8 +379,8 @@ function definirAoVivo(ligado){
  if(ligado)cicloMapa();else{$('mapaPill').textContent='Parado';$('mapaPill').className='pill';}
 }
 async function executarAcao(servico,acao){
- if(acao==='parar'&&servico==='api')toast('Com a api parada o site abre, mas não carrega dados (só há uma api). Este painel e o mapa continuam a funcionar.');
- if(acao==='parar'&&servico==='frontend')toast('Com o frontend parado o site não abre, mas a API e este painel continuam a funcionar.');
+ if(acao==='parar'&&servico.startsWith('api'))toast(`Com a ${servico} parada, o nginx manda os pedidos para a outra réplica: o site continua a funcionar.`);
+ if(acao==='parar'&&servico.startsWith('frontend'))toast(`Com o ${servico} parado, a outra réplica serve o site: continua a abrir.`);
  if((acao==='parar'||acao==='crash')&&servico.startsWith('galera')){
   const emBaixo=['galera1','galera2','galera3'].filter(n=>n!==servico&&estadoDe(n).cls!=='ok'&&docker.cluster?.nos?.find(x=>x.host===n)?.galera?.cluster_status!=='Primary');
   if(emBaixo.length&&!confirm(`O ${emBaixo.join(' e o ')} já está em baixo. Desligar também o ${servico} deixa o cluster sem maioria: o site para (503) até um deles voltar. Continuar?`)){cicloMapa();return;}

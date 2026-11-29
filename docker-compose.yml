@@ -1,4 +1,4 @@
-# Perdidos & Achados em Docker: nginx → frontend (site) e api (PHP) → MariaDB Galera (3 nós),
+# Perdidos & Achados em Docker: nginx → frontend (site, 2 réplicas) e api (PHP, 2 réplicas) → MariaDB Galera (3 nós),
 # mais backup, ia, controlo e autoheal.
 # Arrancar: cp .env.example .env  e  docker compose up -d --build   ·   Abrir: http://localhost:8080
 # Se o cluster não voltar sozinho: sh docker/galera/recuperar-cluster.sh
@@ -84,9 +84,14 @@ services:
       - "3309:3306"
 
   # O site: só ficheiros estáticos (HTML, CSS, JS), servidos por um nginx próprio.
-  frontend:
+  # Duas réplicas iguais: o nginx da entrada reparte os pedidos e, se uma cair, usa a outra.
+  frontend1: &frontend
     image: nginx:1.28-alpine
-    hostname: frontend
+    hostname: frontend1
+    # IP fixo: o nginx da entrada aponta para os IPs das réplicas (ver docker/nginx/nginx.conf).
+    networks:
+      default:
+        ipv4_address: 172.29.0.21
     restart: unless-stopped
     volumes:
       - ./frontend:/usr/share/nginx/html:ro
@@ -104,11 +109,22 @@ services:
           memory: 32m
     logging: *logs
 
-  # A API (PHP). Sessões e fotos estão na base de dados, por isso pode ter várias réplicas.
-  api:
+  frontend2:
+    <<: *frontend
+    hostname: frontend2
+    networks:
+      default:
+        ipv4_address: 172.29.0.22
+
+  # A API (PHP). Não guarda nada no contentor (sessões, fotos e tentativas de login estão na
+  # base de dados), por isso qualquer réplica atende qualquer pedido. Duas réplicas iguais.
+  api1: &api
     build: ./docker/api
     image: perdidos-achados-api
-    hostname: api
+    hostname: api1
+    networks:
+      default:
+        ipv4_address: 172.29.0.11
     restart: unless-stopped
     environment:
       # O PHP usa o primeiro nó sincronizado desta lista (backend/config/database.php).
@@ -129,6 +145,13 @@ services:
         limits:
           memory: 256m
     logging: *logs
+
+  api2:
+    <<: *api
+    hostname: api2
+    networks:
+      default:
+        ipv4_address: 172.29.0.12
 
   # A IA: compara perdidos e achados e grava as sugestões (logs: docker compose logs -f ia).
   # Desligada por omissão. Ligar: docker compose --profile ia up -d --build ia
@@ -165,8 +188,10 @@ services:
       # A pasta inteira (e não só o ficheiro): editar o nginx.conf não quebra a montagem.
       - ./docker/nginx:/etc/nginx/conf.d:ro
     depends_on:
-      - frontend
-      - api
+      - frontend1
+      - frontend2
+      - api1
+      - api2
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/nginx-health"]
       interval: 15s
@@ -210,7 +235,7 @@ services:
     restart: unless-stopped
     command: ["python", "-u", "/app/servidor.py"]
     environment:
-      CONTROLO_SERVICOS: galera1,galera2,galera3,api,frontend,backup
+      CONTROLO_SERVICOS: galera1,galera2,galera3,api1,api2,frontend1,frontend2,backup
       # Árbitro: reativa o cluster no nó que sobrou se os outros estiverem parados há este tempo (s).
       ARBITRO_NOS: galera1,galera2,galera3
       ARBITRO_ESPERA: 15
@@ -243,6 +268,15 @@ services:
         limits:
           memory: 32m
     logging: *logs
+
+# Rede com endereços fixos para as réplicas (api .11/.12, frontend .21/.22). Os outros
+# contentores recebem IPs automáticos só de .128 para cima, por isso nunca colidem com estes.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.29.0.0/24
+          ip_range: 172.29.0.128/25
 
 volumes:
   dados_galera1:

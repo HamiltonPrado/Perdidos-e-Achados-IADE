@@ -10,8 +10,8 @@ flowchart TB
 
     subgraph APP["Aplicação"]
         direction LR
-        FE["frontend<br/>nginx · site"]
-        API["api<br/>PHP · API REST"]
+        FE["frontend1 · frontend2<br/>nginx · site"]
+        API["api1 · api2<br/>PHP · API REST"]
         IA["ia<br/>sugestões"]
         FE ~~~ API ~~~ IA
     end
@@ -50,9 +50,9 @@ flowchart TB
 
 | Nó | Função |
 |---|---|
-| nginx | Única porta de entrada: `/api/` vai para a api, o resto para o frontend. |
-| frontend | O site (HTML, CSS, JS) servido por um nginx próprio. Não fala com a base de dados. |
-| api | API REST em PHP. Não guarda estado (sessões e fotos estão na BD). |
+| nginx | Única porta de entrada: `/api/` vai para as réplicas da api, o resto para as do frontend. Reparte os pedidos e, se uma réplica falhar, passa à outra. |
+| frontend1, frontend2 | Duas réplicas iguais do site (HTML, CSS, JS), cada uma com o seu nginx. Não falam com a base de dados. |
+| api1, api2 | Duas réplicas iguais da API REST em PHP. Não guardam estado (sessões e fotos estão na BD), por isso qualquer uma atende qualquer pedido. |
 | ia | Compara perdidos com achados e grava as sugestões. |
 | galera1, galera2, galera3 | Três nós da base de dados, cada um com uma cópia completa dos dados. |
 | backup · controlo · autoheal | Cópias de hora a hora · árbitro do cluster · reinicia contentores doentes. |
