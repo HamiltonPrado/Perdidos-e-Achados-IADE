@@ -14,7 +14,9 @@
 .mapa .aresta.rep{stroke:#8fb7a6;stroke-width:2.5}.mapa .aresta.rep.ativa{stroke:#2d8a6b;stroke-width:2.5;stroke-dasharray:3 6}
 .mapa .caixa rect{stroke-width:1.5;rx:10}.mapa .caixa.ok rect{fill:#ecf7e3;stroke:#9fcf86}.mapa .caixa.aviso rect{fill:#fff7df;stroke:#e5c46e}.mapa .caixa.parado rect{fill:#fff0ee;stroke:#e29a93}.mapa .caixa.neutro rect{fill:#f3f5f1;stroke:#cdd6ce}
 .mapa .caixa.uso rect{stroke:var(--green);stroke-width:3}
-.mapa text{font-family:inherit;fill:var(--ink)}.mapa .nome{font-size:17px;font-weight:700}.mapa .sub{font-size:12.5px;fill:var(--muted)}
+.mapa text{font-family:inherit;fill:var(--ink)}.mapa .nome{font-size:15px;font-weight:700}.mapa .sub{font-size:11.5px;fill:var(--muted)}
+.mapa .grupo rect{fill:#f6f9f4;stroke:#dde6da;stroke-width:1;rx:14}.mapa .grupo.apoio rect{fill:none;stroke-dasharray:5 5}
+.mapa .grupo text{font-size:10.5px;font-weight:700;letter-spacing:.09em;fill:var(--muted)}
 @keyframes fluxo{to{stroke-dashoffset:-15}}
 @media(prefers-reduced-motion:reduce){.mapa .aresta.ativa{animation:none}}
 .acoes{display:grid;gap:8px}.acao{border:1px solid var(--line);border-radius:10px;padding:9px 11px}.acao .row{gap:6px}.acao strong{font-size:13px}.acao button{padding:5px 9px;font-size:11px}
@@ -300,9 +302,22 @@ function renderCluster(d,erro){
   return `<article class="card node ${cls}"><div class="row between"><h3>${escapeHtml(n.host)}</h3>${n.em_uso?'<span class="tag-uso">em uso</span>':''}</div><div style="margin-top:9px">${estado}</div><dl>${linhas.map(([k,v])=>`<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd>`).join('')}</dl>${n.erro?`<p class="hint">${escapeHtml(n.erro)}</p>`:''}</article>`;
  }).join('');
 }
-const POSICOES={browser:[380,34],autoheal:[140,112],nginx:[380,112],controlo:[620,112],frontend1:[94,206],frontend2:[286,206],api1:[474,206],api2:[666,206],galera1:[150,320],galera2:[380,394],galera3:[610,320],backup:[620,430]};
+// Mapa por camadas, de cima para baixo: browser → nginx → site e API (2 réplicas cada) →
+// base de dados (3 nós) → contentores de apoio. Caixas de 150×52, centradas nestas posições.
+const CAIXA={w:150,h:52};
+const POSICOES={browser:[380,40],nginx:[380,124],frontend1:[105,246],frontend2:[265,246],api1:[495,246],api2:[655,246],galera1:[210,380],galera2:[380,380],galera3:[550,380],autoheal:[210,522],controlo:[380,522],backup:[550,522]};
+// Títulos no fundo de cada grupo, para as linhas (que entram por cima) nunca passarem por eles.
+const GRUPOS=[
+ {titulo:'SITE · 2 RÉPLICAS',x:16,y:206,w:338,h:88,centro:true},
+ {titulo:'API · 2 RÉPLICAS',x:406,y:206,w:338,h:88,centro:true},
+ {titulo:'BASE DE DADOS · GALERA · 3 NÓS',x:120,y:336,w:520,h:126},
+ {titulo:'APOIO',x:120,y:478,w:520,h:94,classe:'apoio'}];
 const SUBTITULOS={browser:'127.0.0.1:8080',nginx:'entrada',controlo:'este painel',frontend1:'nginx · site',frontend2:'nginx · site',api1:'Apache + PHP',api2:'Apache + PHP',autoheal:'vigia',backup:'cópias de hora a hora'};
-const ARESTAS=[['browser','nginx','fluxo'],['nginx','frontend1','fluxo'],['nginx','frontend2','fluxo'],['nginx','api1','fluxo'],['nginx','api2','fluxo'],['nginx','controlo','apoio'],['autoheal','nginx','apoio'],['api1','galera1','bd'],['api1','galera2','bd'],['api1','galera3','bd'],['api2','galera1','bd'],['api2','galera2','bd'],['api2','galera3','bd'],['galera1','galera2','rep'],['galera2','galera3','rep'],['galera1','galera3','rep'],['backup','galera3','apoio']];
+// Ligações em ângulo reto (sem cruzamentos): o nginx distribui por um «barramento» horizontal;
+// cada api liga só ao nó da BD em uso; a replicação entre os 3 nós é desenhada por baixo deles.
+const topo=n=>POSICOES[n][1]-CAIXA.h/2, base=n=>POSICOES[n][1]+CAIXA.h/2, cx=n=>POSICOES[n][0];
+const cotovelo=(a,b,yMeio)=>`M${cx(a)},${base(a)} V${yMeio} H${cx(b)} V${topo(b)}`;
+const arco=(a,b,fundo)=>`M${cx(a)},${base(a)} C${cx(a)},${fundo} ${cx(b)},${fundo} ${cx(b)},${base(b)}`;
 // O contentor «controlo» vive em /controlo/ (fora de /api/), no mesmo endereço do painel.
 const urlControlo=caminho=>new URL(caminho,$('baseUrl').value.trim().replace(/\/+$/,'').replace(/\/api$/,'')+'/').href;
 async function lerControlo(){
@@ -327,16 +342,21 @@ function estadoDe(nome){
 function desenharMapa(){
  const est=Object.fromEntries(Object.keys(POSICOES).map(n=>[n,estadoDe(n)]));
  const vivo=n=>est[n].cls==='ok';
- const linhas=ARESTAS.map(([a,b,tipo])=>{
-  const [x1,y1]=POSICOES[a],[x2,y2]=POSICOES[b];let cls='aresta';
-  if(tipo==='fluxo'&&vivo(a)&&vivo(b))cls+=' ativa';
-  if(tipo==='bd'){if(docker.cluster?.bd_em_uso===b&&vivo(a))cls+=' ativa';else if(!vivo(b))cls+=' tracejada';}
-  if(tipo==='rep'){cls+=' rep';if(vivo(a)&&vivo(b))cls+=' ativa';else cls+=' tracejada';}
-  if(tipo==='apoio')cls+=' tracejada';
-  return `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
- }).join('');
- const caixas=Object.entries(POSICOES).map(([n,[x,y]])=>{const e=est[n];return `<g class="caixa ${e.cls}${e.uso?' uso':''}"><rect x="${x-88}" y="${y-28}" width="176" height="56"/><text class="nome" x="${x}" y="${y-4}" text-anchor="middle">${n}</text><text class="sub" x="${x}" y="${y+16}" text-anchor="middle">${escapeHtml(e.sub)}</text></g>`;}).join('');
- $('mapa').innerHTML=`<svg viewBox="0 0 760 470" role="img" aria-label="Mapa dos contentores Docker e das ligações entre eles">${linhas}${caixas}</svg>`;
+ const linha=(d,cls)=>`<path class="aresta ${cls}" d="${d}"/>`;
+ const fluxo=(a,b)=>vivo(a)&&vivo(b)?'ativa':'tracejada';
+ const emUso=docker.cluster?.bd_em_uso;
+ const linhas=[
+  linha(`M${cx('browser')},${base('browser')} V${topo('nginx')}`,fluxo('browser','nginx')),
+  ...['frontend1','frontend2','api1','api2'].map(n=>linha(cotovelo('nginx',n,180),fluxo('nginx',n))),
+  // Cada api liga ao nó em uso; sem esse dado (painel sem sessão da equipa), liga ao grupo da BD.
+  ...['api1','api2'].map(n=>emUso&&POSICOES[emUso]
+    ? linha(cotovelo(n,emUso,n==='api1'?308:320),fluxo(n,emUso))
+    : linha(`M${cx(n)},${base(n)} V${n==='api1'?308:320} H380 V336`,'tracejada')),
+  ...[['galera1','galera2',426],['galera2','galera3',426],['galera1','galera3',440]].map(([a,b,f])=>linha(arco(a,b,f),'rep '+(vivo(a)&&vivo(b)?'ativa':'tracejada'))),
+ ].join('');
+ const grupos=GRUPOS.map(g=>`<g class="grupo ${g.classe||''}"><rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}"/><text x="${g.centro?g.x+g.w/2:g.x+14}" y="${g.y+g.h-9}" text-anchor="${g.centro?'middle':'start'}">${g.titulo}</text></g>`).join('');
+ const caixas=Object.entries(POSICOES).map(([n,[x,y]])=>{const e=est[n];return `<g class="caixa ${e.cls}${e.uso?' uso':''}"><rect x="${x-CAIXA.w/2}" y="${y-CAIXA.h/2}" width="${CAIXA.w}" height="${CAIXA.h}"/><text class="nome" x="${x}" y="${y-3}" text-anchor="middle">${n}</text><text class="sub" x="${x}" y="${y+15}" text-anchor="middle">${escapeHtml(e.sub)}</text></g>`;}).join('');
+ $('mapa').innerHTML=`<svg viewBox="0 0 760 580" role="img" aria-label="Mapa dos contentores Docker e das ligações entre eles">${grupos}${linhas}${caixas}</svg>`;
  const permitidos=docker.controlo?.permitidos||[];
  $('mapaAcoes').innerHTML=permitidos.length?permitidos.map(n=>{const e=est[n],corre=e.c?.estado==='running';const pill=e.cls==='ok'?'green':e.cls==='parado'?'red':'amber';
   return `<div class="acao"><div class="row between"><strong>${escapeHtml(n)}</strong><span class="pill ${pill}">${escapeHtml(e.sub)}</span></div><div class="row" style="margin-top:7px"><button class="quiet" data-acao="parar" data-servico="${n}" ${corre?'':'disabled'}>Parar</button><button class="quiet" data-acao="crash" data-servico="${n}" ${corre?'':'disabled'}>Crash</button><button class="quiet" data-acao="arrancar" data-servico="${n}" ${corre?'disabled':''}>Arrancar</button></div></div>`;}).join('')
