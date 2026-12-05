@@ -35,3 +35,7 @@ __pycache__/
 
 # Vídeos da entrega: passam o limite de 100 MB do GitHub (ficam só na pasta, para o zip da entrega)
 /Perdidos_e_Achados_IADE/03_Videos/*.mp4
+
+# Modelo de IA afinado (465 MB, passa o limite do GitHub) e ficheiros temporários do treino.
+# Volta a ser gerado com: cd ia && .venv-ai/bin/python treinar.py
+/ia/modelo-afinado/

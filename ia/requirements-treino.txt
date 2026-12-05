@@ -1,0 +1,4 @@
+# Só para treinar o modelo (treinar.py e comparar.py); o worker não precisa destes.
+# Instalar: .venv-ai/bin/pip install -r requirements-treino.txt
+datasets==5.2.0
+accelerate==1.16.0
