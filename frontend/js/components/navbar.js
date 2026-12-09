@@ -3,6 +3,7 @@ import { getUser, isLoggedIn, isAdmin } from '../utilities/auth.js';
 import { esc, iniciais, prepararSaltarConteudo, ligarErrosAosCampos } from '../utilities/tools.js';
 import { logoHtml } from './logo.js';
 import { itemsService } from '../services/itemsService.js';
+import { botaoNotificacoesHtml, montarNotificacoes } from './notificacoes.js';
 
 
 // As duas ações principais lado a lado: «Perdi um objeto» e «Encontrei um objeto».
@@ -36,6 +37,7 @@ export function montarNavBar(pagina) {
   document.getElementById('navbar').innerHTML = `
     <div class="contentor navbar__barra">
       <a href="${url('index.html')}" class="navbar__marca" aria-label="Perdidos e Achados, página inicial">${logoHtml()}</a>
+      ${isLoggedIn() ? botaoNotificacoesHtml() : ''}
 
       <button type="button" class="navbar__menu-botao" id="navbar-menu-botao"
               aria-label="Abrir menu" aria-expanded="false" aria-controls="navbar-menu">
@@ -71,7 +73,10 @@ export function montarNavBar(pagina) {
     botaoMenu.focus();
   });
 
-  if (isLoggedIn()) mostrarPorEntregar();
+  if (isLoggedIn()) {
+    mostrarPorEntregar();
+    montarNotificacoes();
+  }
 }
 
 async function mostrarPorEntregar() {
