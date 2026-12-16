@@ -27,7 +27,7 @@ Docente: Rui Miguel Pascoal
 | Backend | PHP 8 com uma API REST (`/api`), sessões e proteção CSRF |
 | Base de dados | MariaDB 11.4 em cluster Galera (3 nós) |
 | IA | Python com `sentence-transformers` (correspondências entre perdidos e achados) |
-| Infraestrutura | Docker Compose, nginx, frontend e API em contentores separados (2 réplicas de cada), backups automáticos e autoheal |
+| Infraestrutura | Docker Compose, dois nginx (`nginx-front` para o site, `nginx-api` para a API), frontend e API em contentores separados (2 réplicas de cada), backups automáticos e autoheal |
 
 
 ### Com Docker
@@ -44,7 +44,7 @@ Precisa do Docker Desktop.
    docker compose up -d --build
    ```
    Na primeira vez demora alguns minutos: o `galera1` cria o cluster e as tabelas a partir de `backend/database/perdidos_achados.sql`, e a imagem da IA descarrega o modelo.
-3. Abrir <http://127.0.0.1:8080>.
+3. Abrir <http://127.0.0.1:8080> (site, pelo `nginx-front`). A API também responde diretamente em <http://127.0.0.1:8081/api/> (`nginx-api`).
 
 Ver o estado dos contentores: `docker compose ps`. Parar tudo: `docker compose down` (os dados ficam guardados nos volumes).
 
@@ -58,8 +58,8 @@ O modelo de faltas é de **paragem com recuperação**: um componente pode parar
 | Cai 1 nó da BD | Os outros 2 têm maioria e continuam; a API passa a usar outro nó |
 | Caem 2 nós | O árbitro (`controlo`) reativa o nó que resta em ~15 s |
 | Param os 3 nós | Ao voltarem, o nó mais atualizado refunda o cluster |
-| Cai uma réplica da `api` ou do `frontend` | O nginx usa a outra réplica; o site não para |
-| `api`, `frontend` ou `nginx` doente | O `autoheal` reinicia o contentor |
+| Cai uma réplica da `api` ou do `frontend` | O `nginx-api` ou o `nginx-front` usa a outra réplica; o site não para |
+| `api`, `frontend`, `nginx-front` ou `nginx-api` doente | O `autoheal` reinicia o contentor |
 | Contentor termina | Volta a arrancar sozinho (`restart`) |
 | Dados corrompidos | Repor a última cópia de `./backups` |
 
@@ -103,7 +103,7 @@ O contentor `ia` corre o [`ia/worker.py`](ia/worker.py):
 | `backend/` | API em PHP: rotas, controladores, modelos e configuração |
 | `backend/database/` | Esquema da base de dados e migrações |
 | `ia/` | Worker de IA em Python |
-| `docker/` | Configuração de cada contentor (nginx, frontend, api, galera, backup, controlo) |
+| `docker/` | Configuração de cada contentor (nginx-front, nginx-api, frontend, api, galera, backup, controlo) |
 | `docs/` | Contrato da API, diagramas e mockups |
 | `backups/` | Cópias automáticas da base de dados |
 

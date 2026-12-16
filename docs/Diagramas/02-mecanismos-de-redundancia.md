@@ -36,7 +36,7 @@ flowchart TB
 | O que está duplicado | Como |
 |---|---|
 | Dados | 3 cópias completas (galera1, galera2, galera3) com replicação síncrona; nenhum nó é o «principal». |
-| Réplicas da aplicação | 2 réplicas da api e 2 do frontend. O nginx reparte os pedidos e, se uma réplica não responder, repete o pedido na outra e tira-a da rotação durante 10 s. As réplicas têm IPs fixos na rede do Docker, para o failover funcionar mesmo num crash. |
+| Réplicas da aplicação | 2 réplicas da api e 2 do frontend, cada grupo com o seu nginx (nginx-api e nginx-front). Cada nginx reparte os pedidos e, se uma réplica não responder, repete o pedido na outra e tira-a da rotação durante 10 s. As réplicas têm IPs fixos na rede do Docker, para o failover funcionar mesmo num crash. |
 | Acesso à base de dados | As réplicas da api, a IA e o backup recebem a lista `galera1,galera2,galera3` e usam o primeiro nó sincronizado que responder (o PHP desiste de um nó em 2 s). |
 | Recuperação de um nó | Um nó que volta recebe só o que perdeu (IST, histórico `gcache` de 128 MB) ou uma cópia completa (SST com `mariabackup`). |
 | Estado do cluster | O volume `estado_galera` guarda a última transação de cada nó, para escolher quem refunda o cluster. |

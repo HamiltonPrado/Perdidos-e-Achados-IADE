@@ -1,5 +1,5 @@
-# Perdidos & Achados em Docker: nginx → frontend (site, 2 réplicas) e api (PHP, 2 réplicas) → MariaDB Galera (3 nós),
-# mais backup, ia, controlo e autoheal.
+# Perdidos & Achados em Docker: nginx-front → frontend (site, 2 réplicas) e nginx-api → api (PHP, 2 réplicas)
+# → MariaDB Galera (3 nós), mais backup, ia, controlo e autoheal.
 # Arrancar: cp .env.example .env  e  docker compose up -d --build   ·   Abrir: http://localhost:8080
 # Se o cluster não voltar sozinho: sh docker/galera/recuperar-cluster.sh
 
@@ -84,11 +84,11 @@ services:
       - "3309:3306"
 
   # O site: só ficheiros estáticos (HTML, CSS, JS), servidos por um nginx próprio.
-  # Duas réplicas iguais: o nginx da entrada reparte os pedidos e, se uma cair, usa a outra.
+  # Duas réplicas iguais: o nginx-front reparte os pedidos e, se uma cair, usa a outra.
   frontend1: &frontend
     image: nginx:1.28-alpine
     hostname: frontend1
-    # IP fixo: o nginx da entrada aponta para os IPs das réplicas (ver docker/nginx/nginx.conf).
+    # IP fixo: o nginx-front aponta para os IPs das réplicas (ver docker/nginx-front/nginx.conf).
     networks:
       default:
         ipv4_address: 172.29.0.21
@@ -178,20 +178,45 @@ services:
           memory: 1g
     logging: *logs
 
-  nginx:
+  # Balanceador da API: reparte /api/ por api1 e api2. Também aberto em 127.0.0.1:8081
+  # (só a API, para testes diretos); o site chega-lhe através do nginx-front.
+  nginx-api:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:80"
+    volumes:
+      # A pasta inteira (e não só o ficheiro): editar o nginx.conf não quebra a montagem.
+      - ./docker/nginx-api:/etc/nginx/conf.d:ro
+    depends_on:
+      - api1
+      - api2
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/nginx-health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    labels:
+      autoheal: "true"
+    deploy:
+      resources:
+        limits:
+          memory: 64m
+    logging: *logs
+
+  # Porta de entrada do site: serve o site (frontend1 e frontend2) e passa /api/ ao nginx-api.
+  nginx-front:
     image: nginx:1.28-alpine
     restart: unless-stopped
     ports:
       # Só neste computador: o painel de testes pode parar contentores.
       - "127.0.0.1:8080:80"
     volumes:
-      # A pasta inteira (e não só o ficheiro): editar o nginx.conf não quebra a montagem.
-      - ./docker/nginx:/etc/nginx/conf.d:ro
+      - ./docker/nginx-front:/etc/nginx/conf.d:ro
     depends_on:
       - frontend1
       - frontend2
-      - api1
-      - api2
+      - nginx-api
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/nginx-health"]
       interval: 15s
