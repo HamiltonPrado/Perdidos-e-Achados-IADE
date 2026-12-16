@@ -98,7 +98,7 @@ CREATE TABLE `items` (
   `category_id` int UNSIGNED NOT NULL,
   `location_id` int UNSIGNED NOT NULL,
   `ponto_recolha_id` int UNSIGNED DEFAULT NULL,
-  `data_ocorrencia` date NOT NULL,
+  `data_ocorrencia` datetime NOT NULL,
   `estado` enum('ativo','resolvido','devolvido','arquivado') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ativo',
   `ia_estado` enum('pendente','analisado','erro') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pendente',
   `ia_erro` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,

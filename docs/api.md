@@ -201,7 +201,7 @@ Os POST de artigos e o PUT usam JSON. Campos básicos obrigatórios:
 | `descricao` | Texto, 1 a 5000 caracteres |
 | `category_id` | Inteiro JSON positivo de categoria existente |
 | `location_id` | Inteiro JSON positivo de local existente |
-| `data_ocorrencia` | Data válida `AAAA-MM-DD`, não futura em Europe/Lisbon |
+| `data_ocorrencia` | `AAAA-MM-DDTHH:MM` (dia e hora) ou só `AAAA-MM-DD` (fica às 00:00); não futura em Europe/Lisbon. A API devolve `AAAA-MM-DD HH:MM:SS` |
 
 Exemplo para `POST /api/items/lost` ou `POST /api/items/found`:
 
@@ -211,7 +211,7 @@ Exemplo para `POST /api/items/lost` ou `POST /api/items/found`:
   "descricao": "Carteira preta com fecho vermelho, na biblioteca.",
   "category_id": 3,
   "location_id": 2,
-  "data_ocorrencia": "2026-10-30"
+  "data_ocorrencia": "2026-10-30T14:30"
 }
 ```
 

@@ -4,8 +4,19 @@ function hora(data) {
   return `${String(data.getHours()).padStart(2, '0')}:${String(data.getMinutes()).padStart(2, '0')}`;
 }
 
+// A API devolve datas como "AAAA-MM-DD HH:MM:SS" (hora de Lisboa) ou só "AAAA-MM-DD".
+// O espaço passa a "T" para todos os browsers lerem como hora local (o Safari antigo recusa o espaço),
+// e um dia sem hora fica às 00:00 locais em vez de meia-noite UTC.
+// Também aceita um Date ou um número (milissegundos), que algumas páginas já passam convertidos.
+function lerData(texto) {
+  if (texto instanceof Date || typeof texto === 'number') return new Date(texto);
+  const valor = String(texto ?? '');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) return new Date(`${valor}T00:00`);
+  return new Date(valor.replace(' ', 'T'));
+}
+
 export function formatarData(textoISO) {
-  const data = new Date(textoISO);
+  const data = lerData(textoISO);
   const hoje = new Date();
   const ontem = new Date();
   ontem.setDate(hoje.getDate() - 1);
@@ -16,7 +27,7 @@ export function formatarData(textoISO) {
 }
 
 export function formatarDataLonga(textoISO) {
-  const data = new Date(textoISO);
+  const data = lerData(textoISO);
   return `${data.getDate()} ${MESES[data.getMonth()]} ${data.getFullYear()}, ${hora(data)}`;
 }
 
@@ -155,16 +166,17 @@ export function lerImagem(ficheiro, tamanhoMax = 900) {
   });
 }
 
-// Converte uma foto escolhida num JPEG de no máximo `lado` px, pronto a enviar à API
-// (o backend só aceita JPEG/PNG até 2 MB). Fotos grandes do telemóvel ficam ~200–500 KB.
-// O backend guarda só o dia (AAAA-MM-DD). Recebe o valor de um <input type="datetime-local">
-// ("AAAA-MM-DDTHH:MM"); sem valor, usa o dia de hoje na hora local.
+// Recebe o valor de um <input type="datetime-local"> ("AAAA-MM-DDTHH:MM") e envia-o tal como está:
+// o backend guarda o dia e a hora. Sem valor, usa o momento atual na hora local.
 export function dataParaApi(valor = '') {
-  if (valor) return valor.slice(0, 10);
-  const hoje = new Date();
-  return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+  if (valor) return valor.slice(0, 16);
+  const agora = new Date();
+  const doisDigitos = (n) => String(n).padStart(2, '0');
+  return `${agora.getFullYear()}-${doisDigitos(agora.getMonth() + 1)}-${doisDigitos(agora.getDate())}T${hora(agora)}`;
 }
 
+// Converte uma foto escolhida num JPEG de no máximo `lado` px, pronto a enviar à API
+// (o backend só aceita JPEG/PNG até 2 MB). Fotos grandes do telemóvel ficam ~200–500 KB.
 export function prepararFoto(ficheiro, numero = 1, lado = 1600) {
   return new Promise((resolve, reject) => {
     const falhou = () => reject(new Error(`Não foi possível ler a foto ${numero}. Usa uma imagem JPEG ou PNG.`));

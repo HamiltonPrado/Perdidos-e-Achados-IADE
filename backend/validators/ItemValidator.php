@@ -55,21 +55,26 @@ class ItemValidator
         );
     }
 
-    // Aceita só AAAA-MM-DD de uma data que existe, desde 1000-01-01 e não futura (hora de Lisboa).
+    // Aceita só o dia (AAAA-MM-DD, fica às 00:00) ou dia e hora (AAAA-MM-DDTHH:MM, como envia o
+    // <input type="datetime-local">), de uma data que existe, desde 1000-01-01 e não futura (hora de Lisboa).
+    // Devolve no formato da coluna DATETIME: AAAA-MM-DD HH:MM:00.
     private static function validarData(string $texto): string
     {
-        if (preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/', $texto) !== 1) {
-            responderErro('A data deve usar o formato AAAA-MM-DD.', 422);
+        if (preg_match('/\A([0-9]{4}-[0-9]{2}-[0-9]{2})(?:[T ]([0-9]{2}:[0-9]{2}))?\z/', $texto, $partes) !== 1) {
+            responderErro('A data deve usar o formato AAAA-MM-DD ou AAAA-MM-DDTHH:MM.', 422);
         }
 
+        $normalizada = $partes[1] . ' ' . ($partes[2] ?? '00:00');
         $fuso = new DateTimeZone('Europe/Lisbon');
-        $data = DateTimeImmutable::createFromFormat('!Y-m-d', $texto, $fuso);
+        $data = DateTimeImmutable::createFromFormat('!Y-m-d H:i', $normalizada, $fuso);
 
-        // format() apanha datas impossíveis como 2026-02-30, que o PHP passaria para março.
-        if ($data === false || $data->format('Y-m-d') !== $texto || $texto < '1000-01-01' || $data > new DateTimeImmutable('today', $fuso)) {
+        // format() apanha datas impossíveis como 2026-02-30 ou 25:00, que o PHP passaria para o dia seguinte.
+        // 5 minutos de folga para o relógio do telemóvel estar um pouco adiantado em relação ao servidor.
+        $limite = new DateTimeImmutable('+5 minutes', $fuso);
+        if ($data === false || $data->format('Y-m-d H:i') !== $normalizada || $partes[1] < '1000-01-01' || $data > $limite) {
             responderErro('Indica uma data válida que não seja futura.', 422);
         }
 
-        return $texto;
+        return $normalizada . ':00';
     }
 }
