@@ -4,6 +4,44 @@ declare(strict_types=1);
 
 trait ItemGestao
 {
+    // Uma prateleira guarda um só objeto: falha (409) se outro achado que ainda está na receção
+    // já a ocupa. `$excetoId` é o próprio objeto, quando se edita sem mudar de prateleira.
+    // Chamar dentro da transação que grava a prateleira.
+    public function garantirPrateleiraLivre(?string $prateleira, int $excetoId = 0): void
+    {
+        if ($prateleira === null || $prateleira === '') {
+            return;
+        }
+
+        $consulta = $this->pdo->prepare(
+            "SELECT id, titulo
+             FROM items
+             WHERE tipo = 'found'
+               AND estado = 'ativo'
+               AND estado_recepcao = 'na_recepcao'
+               AND localizacao_stock = :prateleira
+               AND id <> :exceto
+             LIMIT 1
+             FOR UPDATE"
+        );
+
+        $consulta->execute([
+            'prateleira' => $prateleira,
+            'exceto' => $excetoId,
+        ]);
+
+        $ocupante = $consulta->fetch();
+
+        if ($ocupante !== false) {
+            throw new DomainException(
+                'A ' . $prateleira . ' já tem outro objeto ('
+                . self::formatarReferenciaAchado((int) $ocupante['id'])
+                . ' · ' . $ocupante['titulo'] . '). Escolhe outra prateleira.',
+                409
+            );
+        }
+    }
+
     // Marca um perdido ativo como resolvido pelo próprio utilizador.
     public function marcarResolvido(int $id, int $userId): bool
     {
@@ -31,7 +69,8 @@ trait ItemGestao
     {
         $consulta = $this->pdo->prepare(
             "UPDATE items
-         SET estado = 'arquivado'
+         SET estado = 'arquivado',
+             localizacao_stock = NULL
          WHERE id = :id
            AND estado = 'ativo'"
         );
@@ -73,7 +112,8 @@ trait ItemGestao
     {
         $consulta = $this->pdo->prepare(
             "UPDATE items
-         SET estado = 'devolvido'
+         SET estado = 'devolvido',
+             localizacao_stock = NULL
          WHERE id = :id
            AND estado = 'ativo'"
         );
@@ -161,6 +201,7 @@ trait ItemGestao
         $camposStock = [
             'localizacao_stock',
             'observacoes_internas',
+            'entregue_por',
         ];
 
         if (
@@ -187,6 +228,7 @@ trait ItemGestao
                 'resposta_esperada',
                 'localizacao_stock',
                 'observacoes_internas',
+                'entregue_por',
             ]);
         }
 

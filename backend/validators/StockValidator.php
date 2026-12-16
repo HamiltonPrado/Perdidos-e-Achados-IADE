@@ -12,6 +12,7 @@ class StockValidator
         $campos = [
             'localizacao_stock' => 100,
             'observacoes_internas' => 1000,
+            'entregue_por' => 100,
         ];
 
         foreach ($campos as $campo => $limite) {
@@ -40,15 +41,15 @@ class StockValidator
                 continue;
             }
 
-            $padrao = $campo === 'localizacao_stock'
-                ? '/\A[^\r\n]{1,100}\z/u'
-                : '/\A.{1,1000}\z/us';
+            $padrao = $campo === 'observacoes_internas'
+                ? '/\A.{1,1000}\z/us'
+                : '/\A[^\r\n]{1,100}\z/u';
 
             if (preg_match($padrao, $valor) !== 1) {
                 responderErro('O campo ' . $campo
                     . ' deve ter até ' . $limite
                     . ' caracteres.'
-                    . ($campo === 'localizacao_stock'
+                    . ($campo !== 'observacoes_internas'
                     ? ' Usa uma única linha.'
                     : ''), 422);
             }

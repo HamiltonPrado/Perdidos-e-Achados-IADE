@@ -61,6 +61,7 @@ trait ItemRegistos
             resposta_esperada,
             localizacao_stock,
             observacoes_internas,
+            entregue_por,
             estado_recepcao,
             recebido_por,
             recebido_em
@@ -78,6 +79,7 @@ trait ItemRegistos
             :resposta_esperada,
             :localizacao_stock,
             :observacoes_internas,
+            :entregue_por,
             'na_recepcao',
             :recebido_por,
             CURRENT_TIMESTAMP
@@ -98,6 +100,7 @@ trait ItemRegistos
             'resposta_esperada' => $dados['resposta_esperada'],
             'localizacao_stock' => $dados['localizacao_stock'] ?? null,
             'observacoes_internas' => $dados['observacoes_internas'] ?? null,
+            'entregue_por' => $dados['entregue_por'] ?? null,
             'recebido_por' => $userId,
         ]);
 

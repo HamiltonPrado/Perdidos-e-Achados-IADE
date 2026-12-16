@@ -110,6 +110,7 @@ CREATE TABLE `items` (
   `estado_recepcao` enum('por_entregar','na_recepcao') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `localizacao_stock` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `observacoes_internas` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `entregue_por` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `recebido_por` int UNSIGNED DEFAULT NULL,
   `recebido_em` datetime DEFAULT NULL,
   `pergunta_secreta` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,

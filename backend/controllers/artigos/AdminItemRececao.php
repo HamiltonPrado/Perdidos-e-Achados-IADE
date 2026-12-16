@@ -18,6 +18,10 @@ trait AdminItemRececao
         try {
             $this->pdo->beginTransaction();
 
+            $this->artigos->garantirPrateleiraLivre(
+                $dados['localizacao_stock'] ?? null
+            );
+
             $id = $this->artigos->criarAchado(
                 $utilizador['id'],
                 $dados
@@ -27,6 +31,13 @@ trait AdminItemRececao
             $this->filaIa->agendar($id, 1);
 
             $this->pdo->commit();
+
+        } catch (DomainException $erro) {
+            cancelarTransacao($this->pdo);
+
+            responderErro($erro->getMessage(), $erro->getCode());
+
+            return;
 
         } catch (Throwable $erro) {
             cancelarTransacao($this->pdo);
@@ -96,6 +107,11 @@ trait AdminItemRececao
                     409
                 );
             }
+
+            $this->artigos->garantirPrateleiraLivre(
+                $dados['localizacao_stock'],
+                $id
+            );
 
             $confirmado = $this->artigos->confirmarEntrada(
                 $id,

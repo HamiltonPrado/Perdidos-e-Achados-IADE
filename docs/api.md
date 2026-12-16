@@ -240,7 +240,7 @@ As listas de perdidos/achados aceitam `?pagina=1`: 20 artigos por página, pági
 
 Um utilizador autenticado pode consultar perdidos ativos e achados ativos já na receção. O autor e a equipa também consultam artigos fora desse catálogo dentro das suas permissões. O detalhe usa **`artigo`**; as respostas de criação usam **`item`**.
 
-A pergunta pode aparecer como `pergunta_secreta` para o aluno responder. **`resposta_esperada`, `localizacao_stock` e `observacoes_internas` não são expostas ao aluno nas respostas públicas.** O detalhe administrativo inclui os dados internos da equipa.
+A pergunta pode aparecer como `pergunta_secreta` para o aluno responder. **`resposta_esperada`, `localizacao_stock`, `observacoes_internas` e `entregue_por` não são expostas ao aluno nas respostas públicas.** O detalhe administrativo inclui os dados internos da equipa.
 
 ### Confirmar a entrada
 
@@ -257,6 +257,10 @@ A pergunta pode aparecer como `pergunta_secreta` para o aluno responder. **`resp
 ```
 
 Ponto, localização, pergunta e resposta esperada são obrigatórios. As observações são opcionais, até 1000 caracteres. A localização tem 1 a 100 caracteres numa linha; a pergunta tem 1 a 255 numa linha; a resposta esperada tem 1 a 500.
+
+Uma prateleira só guarda um objeto: se `localizacao_stock` já estiver ocupada por outro achado na receção, responde 409 com a referência de quem a ocupa (também ao publicar e ao editar). Devolver ou arquivar um objeto liberta a prateleira (`localizacao_stock` passa a `null`).
+
+Ao publicar (`POST /api/admin/items/found`) e ao editar (`PUT /api/admin/items/{id}`), a equipa pode indicar `entregue_por` (opcional, até 100 caracteres numa linha): quem trouxe o objeto à receção.
 
 Exige achado ativo `por_entregar`. Guarda responsável/hora, passa para `na_recepcao`, incrementa a versão e agenda a IA na mesma transação. Sucesso: 200. Repetição com dados válidos: 409. Verificação em falta: 422, sem confirmar entrada.
 

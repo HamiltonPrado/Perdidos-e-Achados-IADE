@@ -68,6 +68,13 @@ trait AdminItemGestao
                 );
             }
 
+            if (array_key_exists('localizacao_stock', $dados)) {
+                $this->artigos->garantirPrateleiraLivre(
+                    $dados['localizacao_stock'],
+                    $id
+                );
+            }
+
             $resultado = $this->artigos->atualizarPelaEquipa(
                 $id,
                 $dados
