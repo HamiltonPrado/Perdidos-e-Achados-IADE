@@ -3,8 +3,9 @@ import { Procura } from '../models/Procura.js';
 import { Item } from '../models/Item.js';
 import { prepararFoto } from '../utilities/tools.js';
 
-// Sugestões da IA no site. Desligadas: o serviço «ia» do Docker também está desligado.
-export const IA_ATIVA = false;
+// Sugestões da IA no site (serviço «ia» do Docker: docker compose --profile ia up -d).
+// Se a IA não responder a tempo, a página «Perdi um objeto» mostra os achados da mesma categoria.
+export const IA_ATIVA = true;
 
 export const procurasService = {
   // POST /api/items/lost (JSON)  →  { item: { id, referencia: 'PER-000037', … } }

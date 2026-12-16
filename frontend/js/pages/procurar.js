@@ -72,7 +72,7 @@ async function iniciar() {
 // A IA corre à parte (ia/worker.py) e demora alguns segundos a comparar a procura com os
 // achados da receção. O ecrã aparece logo e vai perguntando ao backend até a análise acabar.
 const ESPERA_ENTRE_PEDIDOS = 2000;
-const ESPERA_MAXIMA = 30000;
+const ESPERA_MAXIMA = 15000;
 
 async function mostrarParecidos(procura) {
   $('referencia-procura').textContent = procura.referencia ? `Referência do teu registo: ${procura.referencia}` : '';
@@ -108,10 +108,14 @@ async function mostrarParecidos(procura) {
     return;
   }
 
+  // A IA não respondeu a tempo (desligada ou com erro): mostra os da mesma categoria.
+  if (resultado.estadoIa !== 'analisado') {
+    await mostrarMesmaCategoria(procura);
+    return;
+  }
+
   $('parecidos-titulo').textContent = 'Objetos parecidos já na receção';
-  $('sem-parecidos').textContent = resultado.estadoIa === 'analisado'
-    ? 'Ainda não há objetos parecidos na receção. Vamos avisar-te quando chegar um.'
-    : 'A comparação está a demorar mais do que o normal. Vamos avisar-te quando houver um objeto parecido.';
+  $('sem-parecidos').textContent = 'Ainda não há objetos parecidos na receção. Vamos avisar-te quando chegar um.';
   $('sem-parecidos').hidden = false;
 }
 
