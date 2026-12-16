@@ -143,3 +143,24 @@
     padding: 16px 0 0;
   }
 }
+
+/* No telemóvel, «Reclamar este objeto» fica fixo no fundo do ecrã: a foto ocupa quase todo o
+   ecrã e o botão ficava escondido lá em baixo. O espaço extra no fim da página evita que o
+   botão tape o último texto. */
+@media (max-width: 600px) {
+  .detalhe__botao {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 800;
+    width: auto;
+    margin: 0;
+    padding: 14px 24px calc(14px + env(safe-area-inset-bottom));
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.15);
+  }
+
+  body:has(#bloco-reclamar:not([hidden])) .detalhe-pagina {
+    padding-bottom: 88px;
+  }
+}
