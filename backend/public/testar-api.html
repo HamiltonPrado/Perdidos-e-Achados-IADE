@@ -104,13 +104,11 @@ E('cluster','Estado','Estado dos nós da base de dados (Docker)','GET','/api/hea
 E('login','Autenticação','Iniciar sessão','POST','/api/login','public',()=>({email:$('studentEmail').value,password:$('studentPassword').value}),'Usa os botões de login para alternar automaticamente. Este pedido usa o JSON que editares.'),
 E('me','Autenticação','Consultar a conta atual','GET','/api/me','student'),
 E('logout','Autenticação','Terminar sessão','POST','/api/logout','student'),
-E('adminTest','Autenticação','Verificar acesso da equipa','GET','/api/admin/teste','admin'),
 E('categories','Referências','Listar categorias','GET','/api/categories','student'),
 E('points','Referências','Listar pontos de recolha','GET','/api/collection-points','student'),
 E('lostCreate','Artigos','Registar objeto perdido','POST','/api/items/lost','student',common),
 E('foundCreate','Artigos','Registar achado por entregar','POST','/api/items/found','student',common,'O aluno regista apenas os dados do objeto. A receção define a pergunta e a resposta esperada quando recebe o achado.'),
 E('mine','Artigos','Os meus artigos','GET','/api/items/mine','student'),
-E('lostList','Artigos','Catálogo de perdidos','GET','/api/items/lost?pagina={{page}}','student'),
 E('foundList','Artigos','Catálogo de achados recebidos','GET','/api/items/found?pagina={{page}}','student'),
 E('detail','Artigos','Detalhe de um artigo','GET','/api/items/{{item_id}}','student'),
 E('resolve','Artigos','Marcar perdido como resolvido','PATCH','/api/items/{{lost_id}}/resolve','student',undefined,'Altera o estado de um perdido do aluno autenticado.'),
@@ -128,7 +126,6 @@ E('return','Entregas','Entrega presencial manual','POST','/api/admin/items/{{fou
 E('returns','Entregas','Histórico de devoluções','GET','/api/admin/returns','admin'),
 E('notifications','Notificações','As minhas notificações','GET','/api/notifications','student'),
 E('read','Notificações','Marcar notificação como lida','PATCH','/api/notifications/{{notification_id}}/read','student'),
-E('legacyCode','Notificações','Código pela notificação · bloqueado','POST','/api/notifications/{{notification_id}}/collection-request','student',undefined,'Rota antiga: deve devolver 409. O código passa a ser emitido por uma reclamação aprovada.'),
 E('claimCreate','Reclamações','Reclamar objeto / reenviar resposta','POST','/api/items/{{found_id}}/claims','student',()=>({resposta:'IADE',informacao_adicional:'A palavra está escrita no interior.',item_perdido_id:Number(vars.lost_id)||null}),'O aluno responde à pergunta definida pela equipa. Uma recusa precisa de reabertura pela equipa para permitir nova resposta; pendentes ou aprovadas podem ser reenviadas se a pergunta mudou.'),
 E('claimsMine','Reclamações','As minhas reclamações','GET','/api/claims/mine','student'),
 E('claimsAdmin','Reclamações','Reclamações para a equipa','GET','/api/admin/claims','admin',undefined,'Inclui informação privada para a decisão da equipa.'),
@@ -205,9 +202,8 @@ async function suiteRead(ctx){
  await step(ctx,'PHP e ligação à base de dados',async()=>{for(const p of ['/api/health','/api/health/database']){const r=await api('GET',p);assert(r.data?.estado==='ok','Estado inesperado em '+p);}return 'As duas rotas devolveram 200 e estado=ok.';});
  await step(ctx,'Login do aluno, sessão e referências',async()=>{await login('student');const me=await api('GET','/api/me');assert(Number(me.data?.utilizador?.id)===Number(state.user.id),'A conta da sessão não corresponde ao login.');await refData();return 'Aluno autenticado; categorias e pontos de recolha encontrados.';});
  await step(ctx,'Catálogos, artigos próprios, reclamações e notificações',async()=>{for(const [p,key]of [['/api/items/lost?pagina=1','artigos'],['/api/items/found?pagina=1','artigos'],['/api/items/mine','artigos'],['/api/claims/mine','reclamacoes'],['/api/notifications','notificacoes']]){const r=await api('GET',p);assert(Array.isArray(r.data?.[key]),'Resposta sem '+key+'[] em '+p);if(!p.endsWith('/mine')||p==='/api/claims/mine')checkNoSecrets(r.data);}return 'Cinco listagens válidas; campos privados verificados nas respostas públicas e de reclamações.';});
- await step(ctx,'Aluno impedido de consultar a área da equipa',async()=>{for(const p of ['/api/admin/teste','/api/admin/items','/api/admin/claims','/api/admin/returns'])await api('GET',p,undefined,403);return 'As quatro rotas devolveram 403.';});
- await step(ctx,'Rota antiga de código bloqueada',async()=>{await api('POST','/api/notifications/2147483647/collection-request',undefined,409);return 'A emissão pela notificação foi bloqueada com 409.';});
- await step(ctx,'Equipa autorizada e histórico acessível',async()=>{await login('admin');await api('GET','/api/admin/teste');for(const [p,key]of [['/api/admin/items','artigos'],['/api/admin/claims','reclamacoes'],['/api/admin/returns','devolucoes']]){const r=await api('GET',p);assert(Array.isArray(r.data?.[key]),'Resposta sem '+key+'[].');}return 'Login da equipa e três listagens confirmados.';});
+ await step(ctx,'Aluno impedido de consultar a área da equipa',async()=>{for(const p of ['/api/admin/items','/api/admin/claims','/api/admin/returns','/api/admin/users?q=ab'])await api('GET',p,undefined,403);return 'As quatro rotas devolveram 403.';});
+ await step(ctx,'Equipa autorizada e histórico acessível',async()=>{await login('admin');for(const [p,key]of [['/api/admin/items','artigos'],['/api/admin/claims','reclamacoes'],['/api/admin/returns','devolucoes']]){const r=await api('GET',p);assert(Array.isArray(r.data?.[key]),'Resposta sem '+key+'[].');}return 'Login da equipa e três listagens confirmados.';});
  await step(ctx,'Sessão terminada e acesso não autenticado bloqueado',async()=>{await api('POST','/api/logout');await api('GET','/api/claims/mine',undefined,401);await api('GET','/api/me',undefined,401);await api('GET','/api/lab-rota-inexistente',undefined,404);return 'Logout 200; consultas privadas 401; rota inexistente 404.';});
 }
 async function suiteLifecycle(ctx){let lost,found,claimId,code,studentId;

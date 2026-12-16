@@ -10,10 +10,6 @@ build/
 .env
 .env.local
 
-# Fotos enviadas pelos utilizadores
-backend/uploads/*
-!backend/uploads/.gitkeep
-
 # Sistema / editores
 .DS_Store
 Thumbs.db

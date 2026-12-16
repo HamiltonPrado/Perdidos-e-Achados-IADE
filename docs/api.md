@@ -75,7 +75,6 @@ O backend atual não configura CORS. Uma interface noutra origem precisa de inte
 | PATCH | `/api/me` | Sessão | Edita `nome` e a fotografia de perfil (`foto` ou `removerFoto=true`) |
 | GET | `/api/me/photo` | Sessão | Fotografia de perfil da conta |
 | POST | `/api/logout` | Sessão | Termina a sessão |
-| GET | `/api/admin/teste` | Admin | Verifica acesso da equipa |
 | GET | `/api/categories` | Público | Lista `categorias` |
 | GET | `/api/locations` | Público | Lista `locais` |
 | GET | `/api/collection-points` | Público | Lista `pontos_recolha` |
@@ -87,7 +86,6 @@ O backend atual não configura CORS. Uma interface noutra origem precisa de inte
 | POST | `/api/items/lost` | Sessão | Cria um perdido do autor |
 | POST | `/api/items/found` | Sessão | Cria um achado `por_entregar` |
 | GET | `/api/items/mine` | Próprio | Lista `artigos` do autor |
-| GET | `/api/items/lost` | Sessão | Lista perdidos ativos |
 | GET | `/api/items/found` | Sessão | Lista achados ativos na receção |
 | GET | `/api/items/{id}` | Sessão, conforme âmbito | Detalhe em `artigo` |
 | PATCH | `/api/items/{id}/resolve` | Autor do perdido | Marca como resolvido |
@@ -110,7 +108,6 @@ O autor pode adicionar/remover fotos dos seus perdidos ativos e dos seus achados
 | --- | --- | --- | --- |
 | GET | `/api/notifications` | Próprio | Lista `notificacoes` |
 | PATCH | `/api/notifications/{id}/read` | Próprio | Marca como lida |
-| POST | `/api/notifications/{id}/collection-request` | Sessão | Rota antiga: devolve 409 após autenticação e CSRF |
 | POST | `/api/items/{id}/claims` | Sessão | Cria ou reenvia reclamação elegível |
 | GET | `/api/claims/mine` | Próprio | Lista `reclamacoes` |
 | GET | `/api/admin/claims` | Admin | Lista reclamações e provas |
@@ -144,7 +141,7 @@ Ao reportar uma perda, a API devolve `referencia` dentro de `item`, além do `id
 
 O frontend pode mostrar **“Referência do teu registo: PER-000037”** na confirmação e nos detalhes do perdido. O backend fornece o campo; a interface terá de o apresentar.
 
-A mesma referência aparece nos perdidos das listas `/api/items/mine`, `/api/items/lost` e `/api/admin/items`, nos detalhes `/api/items/{id}` e `/api/admin/items/{id}`, e ao resolver o perdido. Continua igual depois de editar ou mudar o estado. Também é calculada para registos antigos. Os achados recebidos pela equipa usam uma referência de inventário própria, descrita abaixo.
+A mesma referência aparece nos perdidos das listas `/api/items/mine` e `/api/admin/items`, nos detalhes `/api/items/{id}` e `/api/admin/items/{id}`, e ao resolver o perdido. Continua igual depois de editar ou mudar o estado. Também é calculada para registos antigos. Os achados recebidos pela equipa usam uma referência de inventário própria, descrita abaixo.
 
 A referência é o ID com o prefixo `PER-` e pelo menos seis algarismos. IDs maiores não são cortados: `1000000` fica `PER-1000000`. Não é necessário acrescentar uma coluna à BD e o cliente não pode escolher o valor.
 

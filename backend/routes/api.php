@@ -23,11 +23,6 @@ $rotas = [
     ['POST', '/api/login', [AutenticacaoController::class, 'entrar']],
     ['GET', '/api/me', [AutenticacaoController::class, 'utilizadorAtual']],
     ['POST', '/api/logout', [AutenticacaoController::class, 'sair']],
-    ['GET', '/api/admin/teste', fn () => responderJson([
-        'estado' => 'ok',
-        'mensagem' => 'Acesso da equipa autorizado.',
-        'utilizador' => exigirAdministrador(obterLigacao()),
-    ])],
     ['PATCH', '/api/me', [PerfilController::class, 'atualizar']],
     ['GET', '/api/me/photo', [PerfilController::class, 'mostrarFoto']],
 
@@ -44,7 +39,6 @@ $rotas = [
     ['GET', '/api/items/{id}', [ItemController::class, 'mostrar'], SEM_ARTIGO],
     ['PATCH', '/api/items/{id}/resolve', [ItemController::class, 'resolver'], SEM_ARTIGO],
     ['GET', '/api/items/{id}/matches', [ItemController::class, 'sugestoes'], SEM_ARTIGO],
-    ['GET', '/api/items/lost', [ItemController::class, 'listarPerdidos']],
 
     // Artigos (equipa da receção)
     ['GET', '/api/admin/items', [AdminItemController::class, 'listarTodos']],
@@ -72,7 +66,6 @@ $rotas = [
     ['PATCH', '/api/notifications/{id}/read', [NotificacaoController::class, 'marcarLida'], SEM_NOTIFICACAO],
 
     // Levantamentos (a rota das notificações é antiga: só responde que o código vem da reclamação)
-    ['POST', '/api/notifications/{id}/collection-request', [PedidoLevantamentoController::class, 'criar'], SEM_NOTIFICACAO],
     ['GET', '/api/admin/collection-requests/{codigo}', [PedidoLevantamentoController::class, 'consultar']],
     ['POST', '/api/claims/{id}/collection-request', [PedidoLevantamentoController::class, 'criarPorReclamacao'], SEM_RECLAMACAO],
 

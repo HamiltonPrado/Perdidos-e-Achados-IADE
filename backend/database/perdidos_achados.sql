@@ -103,8 +103,6 @@ CREATE TABLE `items` (
   `ia_estado` enum('pendente','analisado','erro') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pendente',
   `ia_erro` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `versao` int UNSIGNED NOT NULL DEFAULT '1',
-  `chave_pedido` varchar(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
-  `pedido_hash` binary(32) DEFAULT NULL,
   `criado_em` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `atualizado_em` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `estado_recepcao` enum('por_entregar','na_recepcao') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -364,7 +362,6 @@ ALTER TABLE `ia_jobs`
 ALTER TABLE `items`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `uq_items_id_user` (`id`,`user_id`),
-  ADD UNIQUE KEY `uq_items_pedido` (`user_id`,`chave_pedido`),
   ADD KEY `fk_items_category` (`category_id`),
   ADD KEY `fk_items_location` (`location_id`),
   ADD KEY `fk_items_ponto_recolha` (`ponto_recolha_id`),
