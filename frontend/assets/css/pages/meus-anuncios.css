@@ -268,3 +268,47 @@
     grid-column: 2;
   }
 }
+
+/* A sugestão mais parecida em destaque; as outras recolhidas num <details>. */
+.procura-sugestoes__titulo {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--cor-texto-secundario);
+}
+
+.procura-sugestao--principal {
+  border-width: 2px;
+  border-color: var(--cor-ok);
+}
+
+.procura-sugestao--principal .procura-sugestao__foto {
+  height: 56px;
+}
+
+.procura-sugestoes__outras > summary {
+  cursor: pointer;
+  width: fit-content;
+  padding: 6px 0;
+  font-weight: 700;
+  color: var(--cor-texto-secundario);
+}
+
+.procura-sugestoes__outras > summary:hover,
+.procura-sugestoes__outras > summary:focus-visible {
+  color: var(--cor-texto);
+}
+
+.procura-sugestoes__outras ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.procura-sugestoes__outras .procura-sugestao {
+  background: var(--cor-superficie);
+  border-color: var(--cor-borda);
+}

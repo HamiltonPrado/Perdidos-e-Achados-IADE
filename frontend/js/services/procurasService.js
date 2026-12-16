@@ -3,7 +3,8 @@ import { Procura } from '../models/Procura.js';
 import { Item } from '../models/Item.js';
 import { prepararFoto } from '../utilities/tools.js';
 
-// Sugestões da IA no site (serviço «ia» do Docker: docker compose --profile ia up -d).
+// Sugestões da IA no site (ecrã «Encontrar» e «Meus registos»). Precisa do serviço «ia» do Docker:
+// docker compose --profile ia up -d
 // Se a IA não responder a tempo, a página «Perdi um objeto» mostra os achados da mesma categoria.
 export const IA_ATIVA = true;
 
@@ -58,7 +59,7 @@ export const procurasService = {
           dataPerdido: a.data_ocorrencia,
           criadoEm: a.criado_em,
         }),
-        { referencia: a.referencia }
+        { referencia: a.referencia, fotos: a.foto_id ? [`${BASE_URL}/photos/${a.foto_id}`] : [] }
       ));
   },
 

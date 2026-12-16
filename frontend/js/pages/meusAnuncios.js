@@ -8,6 +8,7 @@ import { paraData } from '../services/notificacoesService.js';
 import { esc, formatarData, fotoVazia, lerParametro, esqueletoLinhas } from '../utilities/tools.js';
 import { mostrarAviso } from '../components/avisoFlutuante.js';
 import { RECECAO } from '../utilities/rececao.js';
+import { etiquetaSemelhanca } from '../utilities/semelhanca.js';
 
 const lista = document.getElementById('registos');
 
@@ -186,24 +187,23 @@ function linhaProcuraHtml(procura) {
     ? `<span class="etiqueta etiqueta--ok">A IA encontrou ${n === 1 ? '1 objeto parecido' : `${n} objetos parecidos`}</span>`
     : '<span class="etiqueta">À procura</span>';
 
+  // A mais parecida fica em destaque; as outras ficam recolhidas em «Outras possibilidades»,
+  // para uma sugestão fraca (ex.: só pela cor) não ter o mesmo peso que a certa.
+  const [principal, ...outras] = procura.sugestoes;
   const sugestoes = n ? `
-      <ul class="procura-sugestoes">
-        ${procura.sugestoes.map((s) => `
-        <li>
-          <a href="detalhe.html?id=${encodeURIComponent(s.id)}" class="procura-sugestao">
-            <span class="procura-sugestao__foto">${s.fotos[0] ? `<img src="${esc(s.fotos[0])}" alt="">` : fotoVazia()}</span>
-            <span class="procura-sugestao__texto">
-              <strong>${esc(s.titulo)}</strong>
-              <span class="ajuda">${esc([s.referencia, s.local, formatarData(s.dataEncontrado)].filter(Boolean).join(' · '))}</span>
-            </span>
-            <span class="procura-sugestao__ver">Ver anúncio →</span>
-          </a>
-        </li>`).join('')}
-      </ul>` : '';
+      <div class="procura-sugestoes">
+        <p class="procura-sugestoes__titulo">${n === 1 ? 'Pode ser este:' : 'O mais parecido:'}</p>
+        ${sugestaoHtml(principal, true)}
+        ${outras.length ? `
+        <details class="procura-sugestoes__outras">
+          <summary>${outras.length === 1 ? 'Ver outra possibilidade' : `Ver mais ${outras.length} possibilidades`}</summary>
+          <ul>${outras.map((s) => `<li>${sugestaoHtml(s, false)}</li>`).join('')}</ul>
+        </details>` : ''}
+      </div>` : '';
 
   return `
     <article class="registo-linha registo-linha--procura">
-      <div class="registo-linha__foto">${fotoVazia()}</div>
+      <div class="registo-linha__foto">${procura.fotos?.[0] ? `<img src="${esc(procura.fotos[0])}" alt="">` : fotoVazia(procura.categoria)}</div>
       <div class="registo-linha__texto">
         ${etiqueta}
         <h2 class="registo-linha__titulo">${esc(procura.titulo)}</h2>
@@ -214,6 +214,19 @@ function linhaProcuraHtml(procura) {
       </div>
       ${sugestoes}
     </article>`;
+}
+
+function sugestaoHtml(s, principal) {
+  return `
+          <a href="detalhe.html?id=${encodeURIComponent(s.id)}" class="procura-sugestao${principal ? ' procura-sugestao--principal' : ''}">
+            <span class="procura-sugestao__foto">${s.fotos[0] ? `<img src="${esc(s.fotos[0])}" alt="">` : fotoVazia()}</span>
+            <span class="procura-sugestao__texto">
+              ${etiquetaSemelhanca(s.semelhanca)}
+              <strong>${esc(s.titulo)}</strong>
+              <span class="ajuda">${esc([s.referencia, s.local, formatarData(s.dataEncontrado)].filter(Boolean).join(' · '))}</span>
+            </span>
+            <span class="procura-sugestao__ver">Ver anúncio →</span>
+          </a>`;
 }
 
 function linhaHtml(item) {
