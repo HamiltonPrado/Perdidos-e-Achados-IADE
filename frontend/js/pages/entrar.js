@@ -36,6 +36,7 @@ function mostrarPerfil() {
   $('titulo').textContent = admin ? 'Área da receção' : 'Bem-vindo';
   $('email').placeholder = admin ? 'nome@iade.pt' : '20202030@iade.pt';
   $('trocar-perfil').textContent = admin ? '← Sou aluno' : 'És da equipa da receção? Entra aqui →';
+  $('ajuda-conta').hidden = admin;
   $('erro-email').hidden = true;
   $('erro-entrar').hidden = true;
 }

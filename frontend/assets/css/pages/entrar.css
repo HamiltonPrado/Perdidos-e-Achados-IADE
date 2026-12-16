@@ -99,3 +99,9 @@
   cursor: pointer;
   text-align: left;
 }
+
+.entrar__ajuda {
+  margin: 16px 0 20px;
+  font-size: 14px;
+  color: var(--cor-texto-secundario);
+}
