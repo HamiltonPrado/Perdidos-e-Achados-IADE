@@ -14,12 +14,7 @@
   font-size: clamp(30px, 4.6vw, 44px);
   font-weight: 800;
   line-height: 1.08;
-  margin: 10px 0 12px;
-}
-
-.reclamar__intro {
-  margin: 0 0 24px;
-  color: var(--cor-texto-secundario);
+  margin: 10px 0 24px;
 }
 
 .reclamar__form {
