@@ -17,6 +17,8 @@ export function etiquetaPedido(pedido) {
   if (pedido.estado === 'aprovada') return '<span class="etiqueta etiqueta--ok">Aprovado</span>';
   if (pedido.estado === 'recusada') return '<span class="etiqueta etiqueta--escura">Recusado</span>';
   if (pedido.estado === 'concluida') return '<span class="etiqueta etiqueta--escura">Levantado</span>';
+  if (pedido.estado === 'reaberta') return '<span class="etiqueta">À espera do aluno</span>';
+  if (pedido.estado === 'fechada') return '<span class="etiqueta etiqueta--escura">Fechado</span>';
   return respostaCoincide(pedido.resposta, pedido.respostaEsperada)
     ? '<span class="etiqueta etiqueta--ok">Resposta coincide</span>'
     : '<span class="etiqueta etiqueta--aviso">Resposta difere</span>';

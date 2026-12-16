@@ -30,25 +30,38 @@ function itemDoInventario(a) {
 
 // Reclamação da API → "pedido" usado nas páginas da receção.
 // O artigo do inventário dá a referência, a foto e o local.
-function pedidoDoBackend(r, artigo) {
+// Depois da entrega, a reclamação aprovada continua "aprovada" mas o objeto passa a "devolvido".
+// Pedidos ainda por decidir de um objeto que já não está ativo (entregue a outra pessoa ou
+// arquivado) ficam "fechados": já não há nada a validar.
+function estadoPedido(r) {
+  if (r.estado === 'aprovada' && r.estado_artigo === 'devolvido') return 'concluida';
+  // Entrega ao balcão («Registar entrega») ao próprio aluno do pedido: também foi levantado.
+  if (r.estado_artigo === 'devolvido' && r.devolvido_a != null && Number(r.devolvido_a) === Number(r.user_id)) {
+    return 'concluida';
+  }
+  if (['pendente', 'reaberta'].includes(r.estado) && r.estado_artigo !== 'ativo') return 'fechada';
+  return r.estado;
+}
+
+function pedidoDoBackend(r) {
   return {
     id: r.id,
     itemId: r.item_achado_id,
     objeto: r.achado_titulo,
-    referencia: artigo?.referencia ?? null,
-    foto: artigo?.foto_id ? urlFoto(artigo.foto_id) : null,
-    local: artigo?.local ?? null,
+    referencia: r.achado_referencia ?? null,
+    foto: r.achado_foto_id ? urlFoto(r.achado_foto_id) : null,
+    local: r.achado_local ?? null,
     aluno: { id: r.user_id, nome: r.aluno_nome, email: r.aluno_email },
     pergunta: r.pergunta_secreta,
     resposta: r.resposta,
     respostaEsperada: r.resposta_esperada,
     informacao: r.informacao_adicional ?? '',
     fotos: [], // o backend não guarda fotos de prova
-    // Depois da entrega, a reclamação continua "aprovada" mas o objeto passa a "devolvido".
-    estado: r.estado === 'aprovada' && r.estado_artigo === 'devolvido' ? 'concluida' : r.estado,
+    estado: estadoPedido(r),
     motivo: r.motivo_decisao ?? '',
     codigo: null, // o código é pedido pelo aluno depois da aprovação; a equipa não o vê aqui
     pontoRecolha: r.ponto_recolha,
+    estadoArtigo: r.estado_artigo,
     criadoEm: r.criado_em,
   };
 }
@@ -60,18 +73,13 @@ export const adminService = {
     return artigos.map(itemDoInventario);
   },
 
-  // GET /api/admin/items/:id (pergunta, resposta, prateleira…) + inventário (nomes) + fotos.
+  // GET /api/admin/items/:id — tudo num só pedido: dados de gestão, nomes e ids das fotos.
   // Devolve null se o objeto não existir.
   async getObjeto(id) {
     try {
-      const [{ artigo }, artigos, { fotos }] = await Promise.all([
-        api.get(`/admin/items/${encodeURIComponent(id)}`),
-        carregarInventario(),
-        api.get(`/items/${encodeURIComponent(id)}/photos`).catch(() => ({ fotos: [] })),
-      ]);
+      const { artigo } = await api.get(`/admin/items/${encodeURIComponent(id)}`);
       if (artigo.tipo !== 'found') return null; // ex.: PER-000048 é um perdido, não um achado
-      const daLista = artigos.find((a) => a.id === artigo.id) ?? {};
-      return Item.doBackend({ ...daLista, ...artigo }, fotos.map((f) => urlFoto(f.id)));
+      return Item.doBackend(artigo, (artigo.foto_ids ?? []).map(urlFoto));
     } catch (erro) {
       if (erro.status === 404) return null;
       throw erro;
@@ -114,6 +122,71 @@ export const adminService = {
     return this.getObjeto(item.id);
   },
 
+  // PUT /api/admin/items/:id — a equipa corrige os dados de um objeto já na receção.
+  // O backend volta a pôr o objeto na fila da IA se o texto mudar e, se a pergunta secreta
+  // mudar, revoga as aprovações e os códigos que dependiam dela (devolve quantos).
+  async atualizarObjeto(id, dados) {
+    const resposta = await api.put(`/admin/items/${encodeURIComponent(id)}`, {
+      titulo: dados.titulo,
+      descricao: dados.descricao,
+      category_id: Number(dados.categoriaId),
+      location_id: Number(dados.localId),
+      data_ocorrencia: dados.dataEncontrado,
+      ponto_recolha_id: Number(dados.pontoRecolhaId),
+      pergunta_secreta: dados.pergunta,
+      resposta_esperada: dados.respostaEsperada,
+      localizacao_stock: dados.localizacaoStock || null,
+      observacoes_internas: dados.observacoes || null,
+      entregue_por: dados.entreguePor || null,
+    });
+    esquecerInventario();
+    return resposta;
+  },
+
+  // GET /api/admin/items/:id/matches — procuras de alunos que a IA achou parecidas com este
+  // achado (da mais parecida para a menos), com o nome e o email de quem procura.
+  async procurasParecidas(id) {
+    const { ia_estado: estadoIa, procuras } = await api.get(`/admin/items/${encodeURIComponent(id)}/matches`);
+    return {
+      estadoIa,
+      procuras: procuras.map((p) => ({
+        id: p.id,
+        referencia: p.referencia,
+        titulo: p.titulo,
+        descricao: p.descricao,
+        local: p.local,
+        dataPerdido: p.data_ocorrencia,
+        semelhanca: Number(p.score),
+        matchId: p.match_id,
+        aluno: { id: p.aluno_id, nome: p.aluno_nome, email: p.aluno_email },
+      })),
+    };
+  },
+
+  // GET /api/admin/users?q= — alunos com o texto no nome ou no email (até 8).
+  async pesquisarAlunos(texto) {
+    const { alunos } = await api.get(`/admin/users?q=${encodeURIComponent(texto)}`);
+    return alunos;
+  },
+
+  // POST /api/admin/items/:id/return — entrega ao balcão sem código de levantamento.
+  // Se o aluno tinha uma procura parecida (sugestão da IA), liga-a: fica resolvida também.
+  async registarEntrega(id, { alunoId, perdidoId = null, matchId = null }) {
+    const corpo = { recebido_por: Number(alunoId) };
+    if (perdidoId) corpo.item_perdido_id = Number(perdidoId);
+    if (matchId) corpo.match_id = Number(matchId);
+    const { devolucao } = await api.post(`/admin/items/${encodeURIComponent(id)}/return`, corpo);
+    esquecerInventario();
+    return devolucao;
+  },
+
+  // PATCH /api/admin/items/:id/archive — tira o objeto da lista pública (ex.: entregue aos
+  // perdidos e achados central, ou registado por engano). Liberta a prateleira.
+  async arquivarObjeto(id) {
+    await api.patch(`/admin/items/${encodeURIComponent(id)}/archive`);
+    esquecerInventario();
+  },
+
   // POST /api/admin/items/found (JSON) + POST /api/items/:id/photos por cada foto.
   // O objeto fica logo "na receção" (a equipa recebe-o em mão).
   async publicarObjeto(dados) {
@@ -133,7 +206,7 @@ export const adminService = {
       resposta_esperada: dados.respostaEsperada,
       localizacao_stock: dados.localizacaoStock || null,
       // O backend não tem campo para "entregue por": fica nas observações internas.
-      observacoes_internas: dados.entreguePor ? `Entregue por: ${dados.entreguePor}` : null,
+      entregue_por: dados.entreguePor || null,
     });
 
     for (const [n, foto] of fotos.entries()) {
@@ -151,9 +224,8 @@ export const adminService = {
 
   // GET /api/admin/claims  →  { reclamacoes }
   async listarPedidos() {
-    const [{ reclamacoes }, artigos] = await Promise.all([api.get('/admin/claims'), carregarInventario()]);
-    const porId = new Map(artigos.map((a) => [a.id, a]));
-    return reclamacoes.map((r) => pedidoDoBackend(r, porId.get(r.item_achado_id)));
+    const { reclamacoes } = await api.get('/admin/claims');
+    return reclamacoes.map(pedidoDoBackend);
   },
 
   async getPedido(id) {
@@ -164,6 +236,14 @@ export const adminService = {
   // PATCH /api/admin/claims/:id   { estado: 'aprovada' | 'recusada', motivo_decisao }
   async decidirPedido(id, estado, motivo = '') {
     await api.patch(`/admin/claims/${encodeURIComponent(id)}`, { estado, motivo_decisao: motivo || null });
+    esquecerInventario();
+    return this.getPedido(id);
+  },
+
+  // POST /api/admin/claims/:id/reopen — dá ao aluno outra oportunidade depois de uma recusa.
+  // O aluno é avisado nas notificações e pode responder outra vez.
+  async reabrirPedido(id) {
+    await api.post(`/admin/claims/${encodeURIComponent(id)}/reopen`);
     esquecerInventario();
     return this.getPedido(id);
   },
@@ -193,14 +273,18 @@ export const adminService = {
 
   // GET /api/admin/returns  →  { devolucoes }
   async listarDevolucoes() {
-    const [{ devolucoes }, artigos] = await Promise.all([api.get('/admin/returns'), carregarInventario()]);
-    const porId = new Map(artigos.map((a) => [a.id, a]));
+    const { devolucoes } = await api.get('/admin/returns');
     return devolucoes.map((d) => {
-      const artigo = porId.get(d.item_achado_id);
       return {
         id: d.id,
         itemId: d.item_achado_id,
-        item: artigo ? itemDoInventario(artigo) : new Item({ id: d.item_achado_id, titulo: d.achado_titulo }),
+        item: new Item({
+          id: d.item_achado_id,
+          titulo: d.achado_titulo,
+          referencia: d.achado_referencia,
+          estado: 'devolvido',
+          fotos: d.achado_foto_id ? [urlFoto(d.achado_foto_id)] : [],
+        }),
         entregueA: { id: d.recebido_por, nome: d.recebido_por_nome },
         confirmadoPor: d.confirmado_por_nome,
         pontoRecolha: d.ponto_recolha,

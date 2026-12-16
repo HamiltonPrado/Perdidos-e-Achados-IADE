@@ -188,6 +188,15 @@
   font-weight: 700;
 }
 
+/* O código escrito fica em maiúsculas e a negrito (lê-se melhor ao balcão), mas o exemplo
+   não: em itálico e peso normal, para não parecer um código já preenchido. */
+.levantamento__form .campo::placeholder {
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 400;
+  font-style: italic;
+}
+
 .levantamento__resultado {
   margin-top: 16px;
   padding: 16px;
@@ -614,5 +623,192 @@
 
   .dados {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Ações no topo do detalhe de um objeto (Confirmar entrada · Editar · Arquivar). */
+.admin__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.admin__arquivar {
+  color: var(--cor-erro);
+  border-color: var(--cor-erro);
+}
+
+.admin__arquivar:hover,
+.admin__arquivar:focus-visible {
+  background: var(--cor-aviso-fundo);
+}
+
+/* Procuras de alunos parecidas com um achado (detalhe do objeto, receção). */
+.procura-parecida {
+  align-items: center;
+}
+
+.procura-parecida .linha-lista__texto {
+  gap: 3px;
+}
+
+.procura-parecida__descricao {
+  font-style: italic;
+}
+
+@media (max-width: 600px) {
+  .procura-parecida {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+
+}
+
+/* A linha inteira abre o objeto: a ligação da linha estica-se por cima dela (::after). */
+.tabela tbody tr {
+  position: relative;
+}
+
+.tabela tbody tr:hover {
+  background: var(--cor-cinza-suave);
+}
+
+.tabela__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.tabela__link:focus-visible {
+  outline: none;
+}
+
+.tabela tbody tr:has(.tabela__link:focus-visible) {
+  outline: 2px solid var(--cor-texto);
+  outline-offset: -2px;
+}
+
+/* No telemóvel, cada linha passa a cartão: objeto em cima, os outros dados com o rótulo
+   da coluna (data-label) à esquerda. Assim não é preciso deslizar a tabela para o lado. */
+@media (max-width: 600px) {
+  .tabela-contentor {
+    overflow-x: visible;
+  }
+
+  .tabela,
+  .tabela tbody {
+    display: block;
+    border: 0;
+    background: none;
+  }
+
+  .tabela thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .tabela tbody tr {
+    display: block;
+    margin-bottom: 10px;
+    padding: 12px 14px;
+    background: var(--cor-superficie);
+    border: 1px solid var(--cor-borda);
+  }
+
+  .tabela td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 0;
+  }
+
+  .tabela td[data-label]::before {
+    content: attr(data-label);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cor-texto-secundario);
+  }
+
+  .tabela td:first-child {
+    padding-bottom: 10px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--cor-borda);
+  }
+
+  .tabela__objeto {
+    min-width: 0;
+  }
+
+  .tabela td.tabela__acao {
+    justify-content: flex-end;
+    padding-top: 8px;
+  }
+}
+
+/* «N por validar» ao lado do contador de Pedidos: chama a atenção para o que precisa de ação. */
+.separador .separador__pendentes,
+.separador.ativo .separador__pendentes {
+  background: var(--cor-destaque);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* Valor em falta numa célula (ex.: «sem prateleira»): mais discreto que os dados reais. */
+.tabela__vazio {
+  color: var(--cor-texto-secundario);
+  font-style: italic;
+}
+
+/* Registar entrega (detalhe do objeto): pesquisa de alunos e confirmação. */
+.entrega {
+  margin-bottom: 24px;
+}
+
+.entrega__resultados {
+  margin-top: 8px;
+}
+
+.entrega__aluno {
+  width: 100%;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--cor-borda);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.entrega__aluno:hover,
+.entrega__aluno:focus-visible {
+  background: var(--cor-cinza-suave);
+}
+
+.entrega__escolher {
+  color: var(--cor-destaque-texto);
+  font-weight: 700;
+}
+
+.procura-parecida__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+@media (max-width: 600px) {
+  .procura-parecida .procura-parecida__acoes {
+    grid-column: 1 / -1;
+    justify-content: stretch;
+  }
+
+  .procura-parecida__acoes .botao {
+    flex: 1 1 auto;
   }
 }

@@ -22,8 +22,10 @@ export class Item {
 
     this.respostaEsperada = data.respostaEsperada ?? '';
     this.pontoRecolha = data.pontoRecolha ?? '';
+    this.pontoRecolhaId = data.pontoRecolhaId ?? '';
     this.localizacaoStock = data.localizacaoStock ?? '';
     this.observacoes = data.observacoes ?? '';
+    this.entreguePor = data.entreguePor ?? '';
     this.recebidoEm = data.recebidoEm ?? null;
     this.criadoEm = data.criadoEm ?? null;
   }
@@ -47,11 +49,13 @@ export class Item {
       // user_id só vem quando quem pede é o autor ou a equipa (reportado_por só na lista da equipa).
       publicadoPor: a.user_id ? { id: a.user_id, nome: a.reportado_por ?? '' } : null,
       pontoRecolha: a.ponto_recolha,
+      pontoRecolhaId: a.ponto_recolha_id != null ? String(a.ponto_recolha_id) : '',
       criadoEm: a.criado_em,
       // Dados internos: só chegam nas rotas da equipa (/api/admin/...).
       respostaEsperada: a.resposta_esperada,
       localizacaoStock: a.localizacao_stock,
       observacoes: a.observacoes_internas,
+      entreguePor: a.entregue_por,
       recebidoEm: a.recebido_em,
       fotos,
     });
