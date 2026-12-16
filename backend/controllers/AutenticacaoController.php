@@ -19,24 +19,14 @@ class AutenticacaoController
     {
         $dados = lerCorpoJson();
 
-        if (
-            !is_array($dados)
-            || !isset($dados['email'], $dados['password'])
-            || !is_string($dados['email'])
-            || !is_string($dados['password'])
-        ) {
+        if (!is_array($dados) || !is_string($dados['email'] ?? null) || !is_string($dados['password'] ?? null)) {
             responderErro('Envia o email e a password como texto.', 422);
         }
 
         $email = trim($dados['email']);
         $password = $dados['password'];
 
-        if (
-            !filter_var($email, FILTER_VALIDATE_EMAIL)
-            || strlen($email) > 150
-            || $password === ''
-            || strlen($password) > 4096
-        ) {
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150 || $password === '' || strlen($password) > 4096) {
             responderErro('Preenche um email válido e a password.', 422);
         }
 
@@ -60,44 +50,44 @@ class AutenticacaoController
 
         $this->tentativas->limpar($emailNormalizado);
 
+        responderJson([
+            'estado' => 'ok',
+            'mensagem' => 'Login efetuado.',
+            'utilizador' => $utilizador,
+            'csrf_token' => $this->criarSessao((int) $utilizador['id']),
+        ]);
+    }
+
+    // Abre a sessão com um identificador novo (impede reutilizar um anterior ao login) e um
+    // token CSRF, que o frontend envia nos pedidos que alteram dados. Devolve esse token.
+    private function criarSessao(int $userId): string
+    {
         try {
             iniciarSessao($this->pdo);
 
             if (!session_regenerate_id(true)) {
-                throw new RuntimeException(
-                    'Não foi possível renovar o identificador da sessão.'
-                );
+                throw new RuntimeException('Não foi possível renovar o identificador da sessão.');
             }
 
             $_SESSION = [
-                'user_id' => $utilizador['id'],
+                'user_id' => $userId,
                 'csrf_token' => bin2hex(random_bytes(32)),
             ];
-
             $csrfToken = $_SESSION['csrf_token'];
 
             if (!session_write_close()) {
-                throw new RuntimeException(
-                    'Não foi possível guardar a sessão.'
-                );
+                throw new RuntimeException('Não foi possível guardar a sessão.');
             }
 
+            return $csrfToken;
         } catch (Throwable $erro) {
             if (session_status() === PHP_SESSION_ACTIVE) {
                 session_abort();
             }
 
             error_log($erro->getMessage());
-
             responderErro('Não foi possível criar a sessão.', 503);
         }
-
-        responderJson([
-            'estado' => 'ok',
-            'mensagem' => 'Login efetuado.',
-            'utilizador' => $utilizador,
-            'csrf_token' => $csrfToken,
-        ]);
     }
 
     // Devolve os dados da conta que está com sessão iniciada neste browser.

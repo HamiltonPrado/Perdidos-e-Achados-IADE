@@ -69,49 +69,25 @@ trait AdminItemRececao
             $artigo = $this->artigos->procurarParaAtualizacao($id);
 
             if ($artigo === null) {
-                throw new DomainException(
-                    'Artigo não encontrado.',
-                    404
-                );
+                throw new DomainException('Artigo não encontrado.', 404);
             }
 
             if ($artigo['tipo'] !== 'found') {
-                throw new DomainException(
-                    'Só é possível confirmar a entrada de objetos achados.',
-                    422
-                );
+                throw new DomainException('Só é possível confirmar a entrada de objetos achados.', 422);
             }
 
             if ($artigo['estado'] !== 'ativo') {
-                throw new DomainException(
-                    'Só é possível receber um objeto achado ativo.',
-                    409
-                );
+                throw new DomainException('Só é possível receber um objeto achado ativo.', 409);
             }
 
             if ($artigo['estado_recepcao'] !== 'por_entregar') {
-                throw new DomainException(
-                    'O objeto já foi recebido ou não está por entregar.',
-                    409
-                );
+                throw new DomainException('O objeto já foi recebido ou não está por entregar.', 409);
             }
 
-            $this->artigos->garantirPrateleiraLivre(
-                $dados['localizacao_stock'],
-                $id
-            );
+            $this->artigos->garantirPrateleiraLivre($dados['localizacao_stock'], $id);
 
-            $confirmado = $this->artigos->confirmarEntrada(
-                $id,
-                (int) $admin['id'],
-                $dados
-            );
-
-            if (!$confirmado) {
-                throw new DomainException(
-                    'O artigo foi alterado entretanto. Atualiza os dados.',
-                    409
-                );
+            if (!$this->artigos->confirmarEntrada($id, (int) $admin['id'], $dados)) {
+                throw new DomainException('O artigo foi alterado entretanto. Atualiza os dados.', 409);
             }
 
             $novaVersao = (int) $artigo['versao'] + 1;

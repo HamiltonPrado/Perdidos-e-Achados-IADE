@@ -182,48 +182,30 @@ class PedidoLevantamento
         bool $bloquear = false
     ): ?array {
         if ($bloquear && !$this->pdo->inTransaction()) {
-            throw new LogicException(
-                'O bloqueio exige uma transação ativa.'
-            );
+            throw new LogicException('O bloqueio exige uma transação ativa.');
         }
 
+        // O código só vale se tudo à volta continuar igual ao momento em que foi emitido:
+        // reclamação aprovada para esta versão e pergunta do achado, achado na receção,
+        // e (se houver) a procura do aluno e a sugestão da IA ainda ativas.
         $sql = "
-            SELECT
-                p.id,
-                p.user_id,
-                p.item_achado_id,
-                p.item_perdido_id,
-                p.match_id,
-                p.reclamacao_id,
-                p.estado,
-                p.expira_em,
-                aluno.nome AS aluno_nome,
-                aluno.email AS aluno_email,
-                achado.titulo AS achado_titulo,
-                perdido.titulo AS perdido_titulo,
-                achado.ponto_recolha_id,
-                ponto.nome AS ponto_recolha
+            SELECT p.id, p.user_id, p.item_achado_id, p.item_perdido_id, p.match_id,
+                   p.reclamacao_id, p.estado, p.expira_em,
+                   aluno.nome AS aluno_nome, aluno.email AS aluno_email,
+                   achado.titulo AS achado_titulo, perdido.titulo AS perdido_titulo,
+                   achado.ponto_recolha_id, ponto.nome AS ponto_recolha
             FROM pedidos_levantamento AS p
             INNER JOIN reclamacoes AS r
                 ON r.id = p.reclamacao_id
                 AND r.user_id = p.user_id
                 AND r.item_achado_id = p.item_achado_id
-                AND (
-                    r.item_perdido_id <=> p.item_perdido_id
-                )
-                AND (
-                    r.match_id <=> p.match_id
-                )
-            INNER JOIN users AS aluno
-                ON aluno.id = p.user_id
-            INNER JOIN items AS achado
-                ON achado.id = p.item_achado_id
-            INNER JOIN pontos_recolha AS ponto
-                ON ponto.id = achado.ponto_recolha_id
-            LEFT JOIN items AS perdido
-                ON perdido.id = p.item_perdido_id
-            LEFT JOIN matches AS m
-                ON m.id = p.match_id
+                AND r.item_perdido_id <=> p.item_perdido_id
+                AND r.match_id <=> p.match_id
+            INNER JOIN users AS aluno ON aluno.id = p.user_id
+            INNER JOIN items AS achado ON achado.id = p.item_achado_id
+            INNER JOIN pontos_recolha AS ponto ON ponto.id = achado.ponto_recolha_id
+            LEFT JOIN items AS perdido ON perdido.id = p.item_perdido_id
+            LEFT JOIN matches AS m ON m.id = p.match_id
             WHERE p.codigo_hash = :codigo_hash
               AND p.estado = 'pendente'
               AND p.utilizado_em IS NULL
@@ -261,14 +243,9 @@ class PedidoLevantamento
         }
 
         $consulta = $this->pdo->prepare($sql);
+        $consulta->execute(['codigo_hash' => $this->hashCodigo($codigo)]);
 
-        $consulta->execute([
-            'codigo_hash' => $this->hashCodigo($codigo),
-        ]);
-
-        $pedido = $consulta->fetch();
-
-        return $pedido === false ? null : $pedido;
+        return $consulta->fetch() ?: null;
     }
 
     // Marca o código como utilizado para impedir uma segunda entrega com o mesmo código.

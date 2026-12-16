@@ -86,24 +86,12 @@ class PedidoLevantamentoController
 
             $reclamacao = $this->bloquearReclamacaoAprovada($reclamacaoId, $alunoId, $achadoId, $perdidoId);
 
-            [$codigo, $codigoHttp] = $this->emitirCodigo(
-                $alunoId,
-                $achadoId,
-                $reclamacaoId,
-                $perdidoId,
-                inteiroOuNulo($reclamacao['match_id'])
-            );
+            [$codigo, $codigoHttp] = $this->emitirCodigo($alunoId, $achadoId, $reclamacaoId, $perdidoId, inteiroOuNulo($reclamacao['match_id']));
 
             // Antes de devolver o código, confirma que a reclamação continua aprovada,
             // o objeto não mudou e os dados associados ao levantamento ainda são válidos.
-            $pedido = $this->pedidos->procurarValidoPorCodigo($codigo, true);
-
-            if ($pedido === null) {
-                throw new DomainException(
-                    'O objeto ou a reclamação já não estão disponíveis para levantamento.',
-                    409
-                );
-            }
+            $pedido = $this->pedidos->procurarValidoPorCodigo($codigo, true)
+                ?? throw new DomainException('O objeto ou a reclamação já não estão disponíveis para levantamento.', 409);
 
             $this->pdo->commit();
         } catch (Throwable $erro) {

@@ -196,29 +196,12 @@ class FotoController
     }
 
     // Permite consultar a foto ao autor, à equipa e a quem pode ver o artigo no catálogo.
-    private function podeConsultarArtigo(
-        ?array $artigo,
-        array $utilizador
-    ): bool {
-        if ($artigo === null) {
-            return false;
-        }
-
-        $eAutor =
-            (int) $artigo['user_id'] === (int) $utilizador['id'];
-
-        $eAdministrador = $utilizador['role'] === 'admin';
-
-        $eArtigoDisponivel =
-            $artigo['estado'] === 'ativo'
-            && (
-                $artigo['tipo'] === 'lost'
-                || (
-                    $artigo['tipo'] === 'found'
-                    && $artigo['estado_recepcao'] === 'na_recepcao'
-                )
-            );
-
-        return $eAutor || $eAdministrador || $eArtigoDisponivel;
+    private function podeConsultarArtigo(?array $artigo, array $utilizador): bool
+    {
+        return $artigo !== null && (
+            (int) $artigo['user_id'] === (int) $utilizador['id']
+            || $utilizador['role'] === 'admin'
+            || Item::visivelParaTodos($artigo)
+        );
     }
 }

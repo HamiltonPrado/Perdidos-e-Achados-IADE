@@ -9,6 +9,13 @@ class ItemController
     use ItemPerdidos;
     use ItemAchados;
 
+    // O que um aluno vê de um artigo que não é seu (sem resposta esperada, prateleira, notas…).
+    private const CAMPOS_PUBLICOS = [
+        'id', 'referencia', 'tipo', 'titulo', 'descricao', 'category_id', 'categoria',
+        'location_id', 'local', 'ponto_recolha_id', 'ponto_recolha', 'data_ocorrencia',
+        'estado', 'estado_recepcao', 'pergunta_secreta', 'criado_em', 'atualizado_em',
+    ];
+
     private PDO $pdo;
     private Item $artigos;
     private TarefaIa $filaIa;
@@ -40,62 +47,19 @@ class ItemController
     {
         $utilizador = exigirAutenticacao($this->pdo);
 
-        $artigo = $this->artigos->procurarPorId($id);
+        $artigo = $this->artigos->procurarPorId($id)
+            ?? responderErro('Artigo não encontrado.', 404);
 
-        if ($artigo === null) {
+        $temAcessoTotal = (int) $artigo['user_id'] === (int) $utilizador['id']
+            || $utilizador['role'] === 'admin';
+
+        if (!$temAcessoTotal && !Item::visivelParaTodos($artigo)) {
             responderErro('Artigo não encontrado.', 404);
         }
 
-        $pertenceAoUtilizador =
-            (int) $artigo['user_id'] === (int) $utilizador['id'];
-
-        $eAdministrador = $utilizador['role'] === 'admin';
-
-        $eArtigoDisponivel =
-            $artigo['estado'] === 'ativo'
-            && (
-                $artigo['tipo'] === 'lost'
-                || (
-                    $artigo['tipo'] === 'found'
-                    && $artigo['estado_recepcao'] === 'na_recepcao'
-                )
-            );
-
-        if (
-            !$pertenceAoUtilizador
-            && !$eAdministrador
-                       && !$eArtigoDisponivel
-        ) {
-            responderErro('Artigo não encontrado.', 404);
-        }
-
-        // Seleciona os campos que um aluno pode consultar, deixando de fora os dados internos.
-        if (!$pertenceAoUtilizador && !$eAdministrador) {
-            $camposVisiveis = array_flip([
-                'id',
-                'referencia',
-                'tipo',
-                'titulo',
-                'descricao',
-                'category_id',
-                'categoria',
-                'location_id',
-                'local',
-                'ponto_recolha_id',
-                'ponto_recolha',
-                'data_ocorrencia',
-                'estado',
-                'estado_recepcao',
-                'pergunta_secreta',
-                'criado_em',
-                'atualizado_em',
-
-            ]);
-
-            $artigo = array_intersect_key(
-                $artigo,
-                $camposVisiveis
-            );
+        // Os outros alunos só veem os campos públicos, sem os dados internos.
+        if (!$temAcessoTotal) {
+            $artigo = array_intersect_key($artigo, array_flip(self::CAMPOS_PUBLICOS));
         }
 
         responderJson([

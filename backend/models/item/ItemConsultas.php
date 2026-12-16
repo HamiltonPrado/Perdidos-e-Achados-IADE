@@ -139,6 +139,13 @@ trait ItemConsultas
     }
 
     // Um achado só pode ser reclamado, aprovado ou entregue se estiver ativo e já na receção.
+    // Visível a qualquer aluno com sessão: procuras ativas e achados ativos já na receção.
+    public static function visivelParaTodos(array $artigo): bool
+    {
+        return $artigo['estado'] === 'ativo'
+            && ($artigo['tipo'] === 'lost' || $artigo['estado_recepcao'] === 'na_recepcao');
+    }
+
     public static function achadoNaRececao(array $achado): bool
     {
         return $achado['tipo'] === 'found'

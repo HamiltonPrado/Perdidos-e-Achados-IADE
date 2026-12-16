@@ -47,46 +47,19 @@ trait ItemRegistos
     // Guarda um achado registado pela equipa, já recebido na receção.
     public function criarAchado(int $userId, array $dados): int
     {
-        $sql = "
-        INSERT INTO items (
-            user_id,
-            tipo,
-            titulo,
-            descricao,
-            category_id,
-            location_id,
-            ponto_recolha_id,
-            data_ocorrencia,
-            pergunta_secreta,
-            resposta_esperada,
-            localizacao_stock,
-            observacoes_internas,
-            entregue_por,
-            estado_recepcao,
-            recebido_por,
-            recebido_em
-        )
-        VALUES (
-            :user_id,
-            'found',
-            :titulo,
-            :descricao,
-            :category_id,
-            :location_id,
-            :ponto_recolha_id,
-            :data_ocorrencia,
-            :pergunta_secreta,
-            :resposta_esperada,
-            :localizacao_stock,
-            :observacoes_internas,
-            :entregue_por,
-            'na_recepcao',
-            :recebido_por,
-            CURRENT_TIMESTAMP
-        )
-    ";
-
-        $consulta = $this->pdo->prepare($sql);
+        $consulta = $this->pdo->prepare(
+            "INSERT INTO items (
+                user_id, tipo, titulo, descricao, category_id, location_id, ponto_recolha_id,
+                data_ocorrencia, pergunta_secreta, resposta_esperada,
+                localizacao_stock, observacoes_internas, entregue_por,
+                estado_recepcao, recebido_por, recebido_em
+            ) VALUES (
+                :user_id, 'found', :titulo, :descricao, :category_id, :location_id, :ponto_recolha_id,
+                :data_ocorrencia, :pergunta_secreta, :resposta_esperada,
+                :localizacao_stock, :observacoes_internas, :entregue_por,
+                'na_recepcao', :recebido_por, CURRENT_TIMESTAMP
+            )"
+        );
 
         $consulta->execute([
             'user_id' => $userId,
