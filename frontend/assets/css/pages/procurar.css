@@ -56,3 +56,9 @@
     width: 100%;
   }
 }
+
+.procurar__outros-titulo {
+  font-size: 17px;
+  margin: 32px 0 16px;
+  color: var(--cor-texto-secundario);
+}

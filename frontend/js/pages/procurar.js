@@ -100,11 +100,18 @@ async function mostrarParecidos(procura) {
     resultado = { estadoIa: 'erro', itens: [] };
   }
 
+  $('outros-titulo').hidden = true;
+  $('outros-parecidos').innerHTML = '';
+
   if (resultado.itens.length > 0) {
-    $('parecidos-titulo').textContent = resultado.itens.length === 1
+    // O mais parecido sozinho em cima; os restantes em «Outras possibilidades».
+    const [principal, ...outros] = resultado.itens;
+    $('parecidos-titulo').textContent = outros.length === 0
       ? 'Encontrámos um objeto parecido na receção'
-      : `Encontrámos ${resultado.itens.length} objetos parecidos na receção`;
-    $('parecidos').innerHTML = resultado.itens.map(cartaoItem).join('');
+      : `Encontrámos ${resultado.itens.length} objetos parecidos na receção. O mais parecido:`;
+    $('parecidos').innerHTML = cartaoItem(principal);
+    $('outros-titulo').hidden = outros.length === 0;
+    $('outros-parecidos').innerHTML = outros.map((item) => cartaoItem(item)).join('');
     return;
   }
 

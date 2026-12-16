@@ -88,3 +88,16 @@
   .cartao { transition: none; }
   .cartao:hover { transform: none; }
 }
+
+/* Excerto da descrição: ajuda a decidir sem abrir o anúncio. Corta à 2.ª linha. */
+.cartao__descricao {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--cor-texto-secundario);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
