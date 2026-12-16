@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// Códigos de levantamento: depois de a reclamação ser aprovada, o aluno pede um código e
+// mostra-o na receção; a equipa consulta-o antes de entregar o objeto.
 class PedidoLevantamentoController
 {
     private PDO $pdo;
@@ -17,16 +19,6 @@ class PedidoLevantamentoController
         $this->reclamacoes = new Reclamacao($pdo);
     }
 
-    // Bloqueia a antiga emissão de códigos por notificação:
-    // o aluno tem agora de usar uma reclamação aprovada pela equipa.
-    public function criar(int $notificacaoId): void
-    {
-        exigirAutenticacao($this->pdo);
-        exigirCsrf();
-
-        responderErro('O código deve ser solicitado através '
-            . 'de uma reclamação aprovada pela equipa.', 409);
-    }
     // Permite à equipa consultar um código antes da entrega presencial.
     public function consultar(string $codigo): void
     {
@@ -34,24 +26,11 @@ class PedidoLevantamentoController
 
         header('Cache-Control: private, no-store');
 
-        // Aceita letras minúsculas e um hífen de separação.
-        $codigo = strtoupper(
-            str_replace(['-', ' '], '', trim($codigo))
-        );
+        $codigo = PedidoLevantamento::normalizarCodigo($codigo)
+            ?? responderErro('Indica um código válido de 8 caracteres.', 422);
 
-        if (
-            preg_match('/\A[A-HJ-NP-Z2-9]{8}\z/', $codigo) !== 1
-        ) {
-            responderErro('Indica um código válido de 8 caracteres.', 422);
-        }
-
-        $pedido = $this->pedidos->procurarValidoPorCodigo(
-            $codigo
-        );
-
-        if ($pedido === null) {
-            responderErro('Código inválido, expirado ou indisponível.', 404);
-        }
+        $pedido = $this->pedidos->procurarValidoPorCodigo($codigo)
+            ?? responderErro('Código inválido, expirado ou indisponível.', 404);
 
         responderJson([
             'estado' => 'ok',
@@ -70,12 +49,10 @@ class PedidoLevantamentoController
                     'id' => (int) $pedido['item_achado_id'],
                     'titulo' => $pedido['achado_titulo'],
                 ],
-                'perdido' => $pedido['item_perdido_id'] === null
-                       ? null
-                       : [
-                           'id' => (int) $pedido['item_perdido_id'],
-                           'titulo' => $pedido['perdido_titulo'],
-                       ],
+                'perdido' => $pedido['item_perdido_id'] === null ? null : [
+                    'id' => (int) $pedido['item_perdido_id'],
+                    'titulo' => $pedido['perdido_titulo'],
+                ],
                 'ponto_recolha' => [
                     'id' => (int) $pedido['ponto_recolha_id'],
                     'nome' => $pedido['ponto_recolha'],
@@ -93,178 +70,46 @@ class PedidoLevantamentoController
 
         header('Cache-Control: private, no-store');
 
-        $userId = (int) $utilizador['id'];
+        $alunoId = (int) $utilizador['id'];
 
-        $referencia = $this->reclamacoes->procurarPorId(
-            $reclamacaoId
-        );
+        $referencia = $this->reclamacoes->procurarPorId($reclamacaoId);
 
-        if (
-            $referencia === null
-            || (int) $referencia['user_id'] !== $userId
-        ) {
+        if ($referencia === null || (int) $referencia['user_id'] !== $alunoId) {
             responderErro('Reclamação não encontrada.', 404);
-
-            return;
         }
 
         $achadoId = (int) $referencia['item_achado_id'];
-
-        $perdidoId = $referencia['item_perdido_id'] === null
-            ? null
-            : (int) $referencia['item_perdido_id'];
+        $perdidoId = inteiroOuNulo($referencia['item_perdido_id']);
 
         try {
             $this->pdo->beginTransaction();
 
-            $ids = [$achadoId];
+            $reclamacao = $this->bloquearReclamacaoAprovada($reclamacaoId, $alunoId, $achadoId, $perdidoId);
 
-            if ($perdidoId !== null) {
-                $ids[] = $perdidoId;
-            }
-
-            $ids = array_unique($ids);
-            sort($ids, SORT_NUMERIC);
-
-            foreach ($ids as $id) {
-                $artigo = $this->artigos->procurarParaAtualizacao($id);
-
-                if ($artigo === null) {
-                    throw new DomainException(
-                        'O objeto já não está disponível.',
-                        409
-                    );
-                }
-            }
-
-            $reclamacao = $this->reclamacoes->procurarPorId(
+            [$codigo, $codigoHttp] = $this->emitirCodigo(
+                $alunoId,
+                $achadoId,
                 $reclamacaoId,
-                true
+                $perdidoId,
+                inteiroOuNulo($reclamacao['match_id'])
             );
-
-            if (
-                $reclamacao === null
-                || (int) $reclamacao['user_id'] !== $userId
-            ) {
-                throw new DomainException(
-                    'Reclamação não encontrada.',
-                    404
-                );
-            }
-
-            $perdidoAtualId =
-                $reclamacao['item_perdido_id'] === null
-                    ? null
-                    : (int) $reclamacao['item_perdido_id'];
-
-            if (
-                (int) $reclamacao['item_achado_id'] !== $achadoId
-                || $perdidoAtualId !== $perdidoId
-            ) {
-                throw new DomainException(
-                    'A reclamação foi alterada. Atualiza os dados.',
-                    409
-                );
-            }
-
-            if ($reclamacao['estado'] !== 'aprovada') {
-                throw new DomainException(
-                    'O código só está disponível após '
-                        . 'a aprovação da equipa.',
-                    409
-                );
-            }
-
-            $matchId = $reclamacao['match_id'] === null
-                ? null
-                : (int) $reclamacao['match_id'];
-
-            $pedido = $this->pedidos->procurarPorAlunoEAchado(
-                $userId,
-                $achadoId
-            );
-
-            $codigoHttp = $pedido === null ? 201 : 200;
-
-            if (
-                $pedido !== null
-                && $pedido['estado'] === 'utilizado'
-            ) {
-                throw new DomainException(
-                    'Este pedido de levantamento já foi utilizado.',
-                    409
-                );
-            }
-
-            $codigo = $this->pedidos->gerarCodigo();
-
-            if ($pedido === null) {
-                $this->pedidos->criar(
-                    $userId,
-                    $achadoId,
-                    $codigo,
-                    $reclamacaoId,
-                    $perdidoId,
-                    $matchId
-                );
-            } else {
-                $renovado = $this->pedidos->renovar(
-                    (int) $pedido['id'],
-                    $codigo,
-                    $reclamacaoId,
-                    $perdidoId,
-                    $matchId
-                );
-
-                if (!$renovado) {
-                    throw new DomainException(
-                        'Não foi possível renovar o código.',
-                        409
-                    );
-                }
-            }
 
             // Antes de devolver o código, confirma que a reclamação continua aprovada,
             // o objeto não mudou e os dados associados ao levantamento ainda são válidos.
-            $pedido = $this->pedidos->procurarValidoPorCodigo(
-                $codigo,
-                true
-            );
+            $pedido = $this->pedidos->procurarValidoPorCodigo($codigo, true);
 
             if ($pedido === null) {
                 throw new DomainException(
-                    'O objeto ou a reclamação já não estão '
-                        . 'disponíveis para levantamento.',
+                    'O objeto ou a reclamação já não estão disponíveis para levantamento.',
                     409
                 );
             }
 
             $this->pdo->commit();
-
         } catch (Throwable $erro) {
-            cancelarTransacao($this->pdo);
-
-            if ($erro instanceof DomainException) {
-                responderErro($erro->getMessage(), $erro->getCode());
-
-                return;
-            }
-
-            if (
-                $erro instanceof PDOException
-                && in_array(
-                    (int) ($erro->errorInfo[1] ?? 0),
-                    [1062, 1213, 1205],
-                    true
-                )
-            ) {
-                responderErro('Ocorreu um conflito. '
-                    . 'Tenta novamente.', 409);
-
-                return;
-            }
-
-            throw $erro;
+            falhaNaTransacao($this->pdo, $erro, mensagensDeConflito('Ocorreu um conflito. Tenta novamente.') + [
+                BD_DUPLICADO => ['Ocorreu um conflito. Tenta novamente.', 409],
+            ]);
         }
 
         responderJson([
@@ -281,5 +126,57 @@ class PedidoLevantamentoController
                 'ponto_recolha_id' => (int) $pedido['ponto_recolha_id'],
             ],
         ], $codigoHttp);
+    }
+
+    // Dentro da transação: bloqueia os artigos e a reclamação, e confirma que esta é do aluno,
+    // continua ligada aos mesmos artigos e está aprovada. Devolve a reclamação.
+    private function bloquearReclamacaoAprovada(int $id, int $alunoId, int $achadoId, ?int $perdidoId): array
+    {
+        $ids = $perdidoId === null ? [$achadoId] : [$achadoId, $perdidoId];
+        $this->artigos->bloquearPorOrdem($ids, 'O objeto já não está disponível.', 409);
+
+        $reclamacao = $this->reclamacoes->procurarPorId($id, true);
+
+        if ($reclamacao === null || (int) $reclamacao['user_id'] !== $alunoId) {
+            throw new DomainException('Reclamação não encontrada.', 404);
+        }
+
+        if (
+            (int) $reclamacao['item_achado_id'] !== $achadoId
+            || inteiroOuNulo($reclamacao['item_perdido_id']) !== $perdidoId
+        ) {
+            throw new DomainException('A reclamação foi alterada. Atualiza os dados.', 409);
+        }
+
+        if ($reclamacao['estado'] !== 'aprovada') {
+            throw new DomainException('O código só está disponível após a aprovação da equipa.', 409);
+        }
+
+        return $reclamacao;
+    }
+
+    // Cria o pedido de levantamento (201) ou renova o que já existia com um código novo (200).
+    // Devolve [código, código HTTP].
+    private function emitirCodigo(int $alunoId, int $achadoId, int $reclamacaoId, ?int $perdidoId, ?int $matchId): array
+    {
+        $existente = $this->pedidos->procurarPorAlunoEAchado($alunoId, $achadoId);
+
+        if ($existente !== null && $existente['estado'] === 'utilizado') {
+            throw new DomainException('Este pedido de levantamento já foi utilizado.', 409);
+        }
+
+        $codigo = $this->pedidos->gerarCodigo();
+
+        if ($existente === null) {
+            $this->pedidos->criar($alunoId, $achadoId, $codigo, $reclamacaoId, $perdidoId, $matchId);
+
+            return [$codigo, 201];
+        }
+
+        if (!$this->pedidos->renovar((int) $existente['id'], $codigo, $reclamacaoId, $perdidoId, $matchId)) {
+            throw new DomainException('Não foi possível renovar o código.', 409);
+        }
+
+        return [$codigo, 200];
     }
 }

@@ -11,18 +11,33 @@ class PedidoLevantamento
         $this->pdo = $pdo;
     }
 
+    // Letras e algarismos dos códigos: sem os que se confundem (I e 1, O e 0).
+    private const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    private const TAMANHO = 8;
+
     // Gera o código de levantamento sem letras e números parecidos, como O e 0.
     public function gerarCodigo(): string
     {
-        $alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        $alfabeto = self::ALFABETO;
         $ultimoIndice = strlen($alfabeto) - 1;
         $codigo = '';
 
-        for ($i = 0; $i < 8; $i++) {
+        for ($i = 0; $i < self::TAMANHO; $i++) {
             $codigo .= $alfabeto[random_int(0, $ultimoIndice)];
         }
 
         return $codigo;
+    }
+
+    // Aceita o código como a pessoa o escreve (minúsculas, espaços, hífen: «abcd-2345») e devolve-o
+    // limpo («ABCD2345»), ou null se não tiver o formato de um código de levantamento.
+    public static function normalizarCodigo(string $codigo): ?string
+    {
+        $codigo = strtoupper(str_replace(['-', ' '], '', trim($codigo)));
+
+        return strlen($codigo) === self::TAMANHO && strspn($codigo, self::ALFABETO) === self::TAMANHO
+            ? $codigo
+            : null;
     }
 
     // O código nunca é guardado: guarda-se só o seu HMAC-SHA256 com a chave secreta do servidor
@@ -119,76 +134,6 @@ class PedidoLevantamento
         $pedido = $consulta->fetch();
 
         return $pedido === false ? null : $pedido;
-    }
-
-    // Procura um pedido pelo código de levantamento.
-    public function procurarPorCodigo(string $codigo): ?array
-    {
-        $consulta = $this->pdo->prepare(
-            'SELECT
-                p.*,
-                (p.expira_em <= NOW()) AS prazo_expirado
-             FROM pedidos_levantamento AS p
-             WHERE p.codigo_hash = :codigo_hash
-             LIMIT 1'
-        );
-
-        $consulta->execute([
-            'codigo_hash' => $this->hashCodigo($codigo),
-        ]);
-
-        $pedido = $consulta->fetch();
-
-        return $pedido === false ? null : $pedido;
-    }
-
-    // Confirma que a notificação pertence ao aluno e ainda liga artigos válidos.
-    // Bloqueia os registos na base de dados enquanto a operação os utiliza.
-    // Este método deve ser executado dentro de uma transação,
-    // para manter os registos bloqueados até guardar ou desfazer a operação.
-    public function procurarNotificacaoValida(
-        int $notificacaoId,
-        int $userId
-    ): ?array {
-        $consulta = $this->pdo->prepare(
-            "SELECT
-                m.id AS match_id,
-                perdido.id AS item_perdido_id,
-                achado.id AS item_achado_id,
-                achado.ponto_recolha_id
-             FROM notifications AS n
-             INNER JOIN matches AS m
-                ON m.id = n.match_id
-                AND m.item_id = n.item_id
-             INNER JOIN items AS perdido
-                ON perdido.id = m.item_id
-                AND perdido.user_id = n.user_id
-             INNER JOIN items AS achado
-                ON achado.id = m.matched_item_id
-             WHERE n.id = :notificacao_id
-               AND n.user_id = :user_id
-               AND n.invalidada_em IS NULL
-               AND m.estado = 'sugerido'
-               AND perdido.tipo = 'lost'
-               AND achado.tipo = 'found'
-               AND perdido.estado = 'ativo'
-               AND achado.estado = 'ativo'
-               AND achado.ponto_recolha_id IS NOT NULL
-               AND n.ponto_recolha_id = achado.ponto_recolha_id
-               AND m.versao_perdido = perdido.versao
-               AND m.versao_achado = achado.versao
-             LIMIT 1
-             FOR UPDATE"
-        );
-
-        $consulta->execute([
-            'notificacao_id' => $notificacaoId,
-            'user_id' => $userId,
-        ]);
-
-        $resultado = $consulta->fetch();
-
-        return $resultado === false ? null : $resultado;
     }
 
     // Substitui um código que ainda não foi usado e atribui mais 24 horas de validade.

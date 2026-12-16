@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+// Edição e arquivo de artigos pela equipa.
 trait AdminItemGestao
 {
-    // Guarda a edição do artigo e ajusta a análise da IA, as reclamações e os códigos.
-    // As alterações são guardadas em conjunto para evitar dados inconsistentes.
+    // Guarda a edição do artigo (PUT /api/admin/items/{id}) e, se o conteúdo mudou, volta a pôr
+    // o objeto na fila da IA e ajusta as reclamações e os códigos que dependiam da versão antiga.
+    // Tudo na mesma transação, para não ficarem dados a meio.
     public function atualizar(int $id): void
     {
         exigirAdministrador($this->pdo);
@@ -13,135 +15,41 @@ trait AdminItemGestao
 
         header('Cache-Control: private, no-store');
 
-        $artigo = $this->artigos->procurarParaGestao($id);
-
-        if ($artigo === null) {
-            responderErro('Artigo não encontrado.', 404);
-
-            return;
-        }
+        $artigo = $this->artigos->procurarParaGestao($id)
+            ?? responderErro('Artigo não encontrado.', 404);
 
         $eAchado = $artigo['tipo'] === 'found';
+        $eAchadoRecebido = $eAchado && $artigo['estado_recepcao'] === 'na_recepcao';
 
-        $eAchadoRecebido =
-            $eAchado
-            && $artigo['estado_recepcao'] === 'na_recepcao';
-
-        $dados = ItemValidator::lerDadosArtigo(
-            $eAchadoRecebido,
-            $eAchado,
-            $eAchado
-        );
+        // Os campos aceites dependem do tipo: pergunta secreta só em achados, prateleira e notas
+        // internas só em achados que já estão na receção.
+        $dados = ItemValidator::lerDadosArtigo($eAchadoRecebido, $eAchado, $eAchado);
 
         try {
             $this->pdo->beginTransaction();
 
-            $bloqueado = $this->artigos->procurarParaGestao(
-                $id,
-                true
-            );
-
-            if ($bloqueado === null) {
-                throw new DomainException(
-                    'Artigo não encontrado.',
-                    404
-                );
-            }
-
-            if ($bloqueado['estado'] !== 'ativo') {
-                throw new DomainException(
-                    'Só é possível editar artigos ativos.',
-                    409
-                );
-            }
-
-            if (
-                $bloqueado['tipo'] !== $artigo['tipo']
-                || $bloqueado['estado_recepcao']
-                    !== $artigo['estado_recepcao']
-                || (int) $bloqueado['versao']
-                    !== (int) $artigo['versao']
-            ) {
-                throw new DomainException(
-                    'O artigo foi alterado entretanto. Atualiza os dados.',
-                    409
-                );
-            }
+            $this->confirmarQueNaoMudou($id, $artigo);
 
             if (array_key_exists('localizacao_stock', $dados)) {
-                $this->artigos->garantirPrateleiraLivre(
-                    $dados['localizacao_stock'],
-                    $id
-                );
+                $this->artigos->garantirPrateleiraLivre($dados['localizacao_stock'], $id);
             }
 
-            $resultado = $this->artigos->atualizarPelaEquipa(
-                $id,
-                $dados
-            );
-
-            $efeitos = [
-                'aprovacoes_revogadas' => 0,
-                'codigos_cancelados' => 0,
-            ];
-
-            if ($eAchado && $resultado['versao_alterada']) {
-                $reclamacoes = new Reclamacao($this->pdo);
-
-                $efeitos = $reclamacoes->atualizarAposEdicaoDoAchado(
-                    $id,
-                    $resultado['versao_anterior'],
-                    $resultado['versao'],
-                    $resultado['pergunta_alterada']
-                );
-            }
-
-            if ($resultado['reagendar_ia']) {
-                $this->filaIa->agendar(
-                    $id,
-                    $resultado['versao']
-                );
-            }
+            $resultado = $this->artigos->atualizarPelaEquipa($id, $dados);
+            $efeitos = $this->aplicarEfeitosDaEdicao($id, $eAchado, $resultado);
 
             $this->pdo->commit();
-
-        } catch (DomainException $erro) {
-            cancelarTransacao($this->pdo);
-
-            responderErro($erro->getMessage(), $erro->getCode());
-
-            return;
-
         } catch (Throwable $erro) {
-            cancelarTransacao($this->pdo);
-
-            if ($erro instanceof PDOException) {
-                $codigo = (int) ($erro->errorInfo[1] ?? 0);
-
-                if ($codigo === 1452) {
-                    responderErro('Não foi possível associar o registo. '
-                        . 'Confirma a categoria, o local '
-                        . 'e o ponto de recolha.', 422);
-
-                    return;
-                }
-
-                if (in_array($codigo, [1213, 1205], true)) {
-                    responderErro('Ocorreu um conflito. '
-                        . 'Atualiza os dados e tenta novamente.', 409);
-
-                    return;
-                }
-            }
-
-            throw $erro;
+            falhaNaTransacao($this->pdo, $erro, mensagensDeConflito() + [
+                BD_ASSOCIACAO_INVALIDA => [
+                    'Não foi possível associar o registo. Confirma a categoria, o local e o ponto de recolha.',
+                    422,
+                ],
+            ]);
         }
 
         responderJson([
             'estado' => 'ok',
-            'mensagem' => $resultado['alterado']
-                ? 'Artigo atualizado.'
-                : 'Os dados já estavam atualizados.',
+            'mensagem' => $resultado['alterado'] ? 'Artigo atualizado.' : 'Os dados já estavam atualizados.',
             'alterado' => $resultado['alterado'],
             'item' => [
                 'id' => $id,
@@ -153,6 +61,51 @@ trait AdminItemGestao
             'aprovacoes_revogadas' => $efeitos['aprovacoes_revogadas'],
             'codigos_cancelados' => $efeitos['codigos_cancelados'],
         ]);
+    }
+
+    // Dentro da transação: bloqueia o artigo e confirma que continua ativo e igual ao que se leu
+    // antes de validar os dados (mesmo tipo, mesmo estado na receção, mesma versão).
+    private function confirmarQueNaoMudou(int $id, array $lido): void
+    {
+        $atual = $this->artigos->procurarParaGestao($id, true);
+
+        if ($atual === null) {
+            throw new DomainException('Artigo não encontrado.', 404);
+        }
+
+        if ($atual['estado'] !== 'ativo') {
+            throw new DomainException('Só é possível editar artigos ativos.', 409);
+        }
+
+        if (
+            $atual['tipo'] !== $lido['tipo']
+            || $atual['estado_recepcao'] !== $lido['estado_recepcao']
+            || (int) $atual['versao'] !== (int) $lido['versao']
+        ) {
+            throw new DomainException('O artigo foi alterado entretanto. Atualiza os dados.', 409);
+        }
+    }
+
+    // Se o conteúdo do achado mudou (nova versão), as aprovações e os códigos dados para a versão
+    // antiga deixam de valer; e a IA volta a analisar o artigo. Devolve quantos foram afetados.
+    private function aplicarEfeitosDaEdicao(int $id, bool $eAchado, array $resultado): array
+    {
+        $efeitos = ['aprovacoes_revogadas' => 0, 'codigos_cancelados' => 0];
+
+        if ($eAchado && $resultado['versao_alterada']) {
+            $efeitos = (new Reclamacao($this->pdo))->atualizarAposEdicaoDoAchado(
+                $id,
+                $resultado['versao_anterior'],
+                $resultado['versao'],
+                $resultado['pergunta_alterada']
+            );
+        }
+
+        if ($resultado['reagendar_ia']) {
+            $this->filaIa->agendar($id, $resultado['versao']);
+        }
+
+        return $efeitos;
     }
 
     // Permite à equipa arquivar um artigo ativo.

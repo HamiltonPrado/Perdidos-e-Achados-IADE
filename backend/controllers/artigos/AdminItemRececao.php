@@ -32,25 +32,13 @@ trait AdminItemRececao
 
             $this->pdo->commit();
 
-        } catch (DomainException $erro) {
-            cancelarTransacao($this->pdo);
-
-            responderErro($erro->getMessage(), $erro->getCode());
-
-            return;
-
         } catch (Throwable $erro) {
-            cancelarTransacao($this->pdo);
-
-            if (
-                $erro instanceof PDOException
-                && (int) ($erro->errorInfo[1] ?? 0) === 1452
-            ) {
-                responderErro('Não foi possível associar o registo. '
-                    . 'Confirma a categoria, o local e o ponto de recolha.', 422);
-            }
-
-            throw $erro;
+            falhaNaTransacao($this->pdo, $erro, [
+                BD_ASSOCIACAO_INVALIDA => [
+                    'Não foi possível associar o registo. Confirma a categoria, o local e o ponto de recolha.',
+                    422,
+                ],
+            ]);
         }
 
         responderJson([
@@ -134,27 +122,13 @@ trait AdminItemRececao
 
             $this->pdo->commit();
 
-        } catch (DomainException $erro) {
-            cancelarTransacao($this->pdo);
-
-            responderErro($erro->getMessage(), $erro->getCode());
-
-            return;
-
         } catch (Throwable $erro) {
-            cancelarTransacao($this->pdo);
-
-            if (
-                $erro instanceof PDOException
-                && (int) ($erro->errorInfo[1] ?? 0) === 1452
-            ) {
-                responderErro('Não foi possível associar a receção. '
-                    . 'Confirma o ponto de recolha selecionado.', 422);
-
-                return;
-            }
-
-            throw $erro;
+            falhaNaTransacao($this->pdo, $erro, [
+                BD_ASSOCIACAO_INVALIDA => [
+                    'Não foi possível associar a receção. Confirma o ponto de recolha selecionado.',
+                    422,
+                ],
+            ]);
         }
 
         responderJson([

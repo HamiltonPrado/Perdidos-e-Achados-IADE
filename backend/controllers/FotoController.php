@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+// Fotografias dos artigos: adicionar, listar, mostrar a imagem e remover.
 class FotoController
 {
     private PDO $pdo;
@@ -17,7 +18,7 @@ class FotoController
         $this->filaIa = new TarefaIa($pdo);
     }
 
-    // Adiciona uma fotografia a um artigo ativo.
+    // Adiciona uma fotografia a um artigo ativo (POST /api/items/{id}/photos).
     public function adicionar(int $itemId): void
     {
         $utilizador = exigirAutenticacao($this->pdo);
@@ -29,74 +30,19 @@ class FotoController
         try {
             $this->pdo->beginTransaction();
 
-            // Impede outras operações de alterarem o artigo enquanto esta guarda a fotografia.
-            $artigo = $this->artigos->procurarParaAtualizacao(
-                $itemId
-            );
-
-            if ($artigo === null) {
-                $this->pdo->rollBack();
-
-                responderErro('Artigo não encontrado.', 404);
-            }
-
-            // A equipa pode alterar fotografias de artigos ativos.
-            // O autor pode alterar as dos seus perdidos
-            // ou dos seus achados ainda por entregar.
-            $eAdministrador = $utilizador['role'] === 'admin';
-
-            $eArtigoDoUtilizador =
-                (int) $artigo['user_id'] === (int) $utilizador['id']
-                && (
-                    $artigo['tipo'] === 'lost'
-                    || (
-                        $artigo['tipo'] === 'found'
-                        && $artigo['estado_recepcao'] === 'por_entregar'
-                    )
-                );
-
-            if (!$eAdministrador && !$eArtigoDoUtilizador) {
-                $this->pdo->rollBack();
-
-                responderErro('Artigo não encontrado.', 404);
-            }
-
-            if ($artigo['estado'] !== 'ativo') {
-                $this->pdo->rollBack();
-
-                responderErro('Só é possível adicionar fotografias '
-                    . 'a artigos ativos.', 409);
-            }
-
-            // Guarda a fotografia; mais abaixo decide se já pode agendar a análise da IA.
-            $fotoId = $this->fotografias->criar(
+            $artigo = $this->bloquearArtigoParaFotos(
                 $itemId,
-                $foto['mime'],
-                $foto['dados']
+                $utilizador,
+                'Artigo não encontrado.',
+                'Só é possível adicionar fotografias a artigos ativos.'
             );
 
-            $this->artigos->marcarAnalisePendente($itemId);
+            $fotoId = $this->fotografias->criar($itemId, $foto['mime'], $foto['dados']);
+            $this->pedirNovaAnalise($artigo);
 
-            $novaVersao = (int) $artigo['versao'] + 1;
-
-            // Não agenda a IA para achados ainda por entregar;
-            // a análise fica para depois da confirmação da receção.
-            $podeAgendarIa =
-                $artigo['tipo'] === 'lost'
-                || (
-                    $artigo['tipo'] === 'found'
-                    && $artigo['estado_recepcao'] === 'na_recepcao'
-                );
-
-            if ($podeAgendarIa) {
-                $this->filaIa->agendar($itemId, $novaVersao);
-            }
             $this->pdo->commit();
-
         } catch (Throwable $erro) {
-            cancelarTransacao($this->pdo);
-
-            throw $erro;
+            falhaNaTransacao($this->pdo, $erro);
         }
 
         responderJson([
@@ -106,7 +52,7 @@ class FotoController
                 'id' => $fotoId,
                 'item_id' => $itemId,
                 'mime' => $foto['mime'],
-            ]
+            ],
         ], 201);
     }
 
@@ -159,93 +105,37 @@ class FotoController
         exit;
     }
 
-    // Remove uma fotografia de um artigo ativo.
+    // Remove uma fotografia de um artigo ativo (DELETE /api/photos/{id}).
     public function apagar(int $id): void
     {
         $utilizador = exigirAutenticacao($this->pdo);
         exigirCsrf();
 
-        $foto = $this->fotografias->procurarPorId($id);
-
-        if ($foto === null) {
-            responderErro('Fotografia não encontrada.', 404);
-        }
+        $foto = $this->fotografias->procurarPorId($id)
+            ?? responderErro('Fotografia não encontrada.', 404);
 
         $itemId = (int) $foto['item_id'];
 
         try {
             $this->pdo->beginTransaction();
 
-            // Impede outras operações de alterarem o artigo enquanto remove a fotografia.
-            $artigo = $this->artigos->procurarParaAtualizacao(
-                $itemId
+            $artigo = $this->bloquearArtigoParaFotos(
+                $itemId,
+                $utilizador,
+                'Fotografia não encontrada.',
+                'Só é possível remover fotografias de artigos ativos.'
             );
 
-            if ($artigo === null) {
-                $this->pdo->rollBack();
-
-                responderErro('Fotografia não encontrada.', 404);
-            }
-
-            // Só a equipa ou um autor com permissão para adicionar fotos pode removê-las.
-            $eAdministrador = $utilizador['role'] === 'admin';
-
-            $eArtigoDoUtilizador =
-                (int) $artigo['user_id'] === (int) $utilizador['id']
-                && (
-                    $artigo['tipo'] === 'lost'
-                    || (
-                        $artigo['tipo'] === 'found'
-                        && $artigo['estado_recepcao'] === 'por_entregar'
-                    )
-                );
-
-            if (!$eAdministrador && !$eArtigoDoUtilizador) {
-                $this->pdo->rollBack();
-
-                responderErro('Fotografia não encontrada.', 404);
-            }
-
-            if ($artigo['estado'] !== 'ativo') {
-                $this->pdo->rollBack();
-
-                responderErro('Só é possível remover fotografias '
-                    . 'de artigos ativos.', 409);
-            }
-
-            $apagada = $this->fotografias->apagar($id, $itemId);
-
             // Se outra operação já apagou esta fotografia, não regista uma segunda remoção.
-            if (!$apagada) {
-                $this->pdo->rollBack();
-
-                responderErro('Fotografia não encontrada.', 404);
+            if (!$this->fotografias->apagar($id, $itemId)) {
+                throw new DomainException('Fotografia não encontrada.', 404);
             }
 
-            // Prepara uma nova análise com as fotos que ficaram;
-            // o agendamento abaixo respeita o estado de receção do objeto.
-            $this->artigos->marcarAnalisePendente($itemId);
+            $this->pedirNovaAnalise($artigo);
 
-            $novaVersao = (int) $artigo['versao'] + 1;
-
-            // Não agenda a IA para achados ainda por entregar;
-            // a análise fica para depois da confirmação da receção.
-            $podeAgendarIa =
-                $artigo['tipo'] === 'lost'
-                || (
-                    $artigo['tipo'] === 'found'
-                    && $artigo['estado_recepcao'] === 'na_recepcao'
-                );
-
-            if ($podeAgendarIa) {
-                $this->filaIa->agendar($itemId, $novaVersao);
-            }
             $this->pdo->commit();
-
         } catch (Throwable $erro) {
-            cancelarTransacao($this->pdo);
-
-            throw $erro;
+            falhaNaTransacao($this->pdo, $erro);
         }
 
         responderJson([
@@ -254,8 +144,55 @@ class FotoController
             'foto' => [
                 'id' => $id,
                 'item_id' => $itemId,
-            ]
+            ],
         ]);
+    }
+
+    // Dentro da transação: bloqueia o artigo enquanto as fotos mudam e confirma que quem pede
+    // pode mexer nelas e que o artigo está ativo. Para quem não pode, responde como se o artigo
+    // não existisse ($erroNaoEncontrado), para não revelar artigos de outras pessoas.
+    private function bloquearArtigoParaFotos(
+        int $itemId,
+        array $utilizador,
+        string $erroNaoEncontrado,
+        string $erroInativo
+    ): array {
+        $artigo = $this->artigos->procurarParaAtualizacao($itemId);
+
+        if ($artigo === null || !self::podeAlterarFotos($artigo, $utilizador)) {
+            throw new DomainException($erroNaoEncontrado, 404);
+        }
+
+        if ($artigo['estado'] !== 'ativo') {
+            throw new DomainException($erroInativo, 409);
+        }
+
+        return $artigo;
+    }
+
+    // A equipa pode mudar as fotos de qualquer artigo. O autor, as das suas procuras e as dos
+    // achados que registou e ainda não entregou na receção.
+    private static function podeAlterarFotos(array $artigo, array $utilizador): bool
+    {
+        if ($utilizador['role'] === 'admin') {
+            return true;
+        }
+
+        return (int) $artigo['user_id'] === (int) $utilizador['id']
+            && ($artigo['tipo'] === 'lost' || $artigo['estado_recepcao'] === 'por_entregar');
+    }
+
+    // As fotos mudaram: a IA tem de voltar a comparar o artigo. Achados que ainda não chegaram à
+    // receção ficam só marcados como pendentes; a análise é agendada quando a receção os confirmar.
+    private function pedirNovaAnalise(array $artigo): void
+    {
+        $itemId = (int) $artigo['id'];
+
+        $this->artigos->marcarAnalisePendente($itemId);
+
+        if ($artigo['tipo'] === 'lost' || $artigo['estado_recepcao'] === 'na_recepcao') {
+            $this->filaIa->agendar($itemId, (int) $artigo['versao'] + 1);
+        }
     }
 
     // Permite consultar a foto ao autor, à equipa e a quem pode ver o artigo no catálogo.

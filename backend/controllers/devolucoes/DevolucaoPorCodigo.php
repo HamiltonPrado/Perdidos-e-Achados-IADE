@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+// Entrega com o código de levantamento que o aluno recebeu depois de a reclamação ser aprovada
+// (POST /api/admin/collection-requests/{codigo}/confirm).
 trait DevolucaoPorCodigo
 {
-    // Regista a entrega presencial e marca o código como utilizado.
-    // Guarda as alterações em conjunto: se alguma falhar, desfaz a operação.
+    // Duas entregas ao mesmo tempo podem bloquear-se uma à outra; nesse caso repete até 3 vezes.
+    private const TENTATIVAS = 3;
+
     public function confirmarPorCodigo(string $codigo): void
     {
         $admin = exigirAdministrador($this->pdo);
@@ -13,175 +16,84 @@ trait DevolucaoPorCodigo
 
         header('Cache-Control: private, no-store');
 
-        $codigo = strtoupper(
-            str_replace(['-', ' '], '', trim($codigo))
-        );
+        $codigo = PedidoLevantamento::normalizarCodigo($codigo)
+            ?? responderErro('Indica um código válido de 8 caracteres.', 422);
 
-        $alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-
-        if (
-            strlen($codigo) !== 8
-            || strspn($codigo, $alfabeto) !== 8
-        ) {
-            responderErro('Indica um código válido de 8 caracteres.', 422);
-        }
-        // Lê os IDs do achado e do perdido, se existir, para os bloquear por ordem.
-        $referencia = $this->pedidosLevantamento
-            ->procurarValidoPorCodigo($codigo);
-
-        if ($referencia === null) {
-            responderErro('Código inválido, expirado ou indisponível.', 409);
-        }
+        // Primeiro, sem bloquear, só para saber que artigos bloquear e por que ordem.
+        $referencia = $this->pedidosLevantamento->procurarValidoPorCodigo($codigo)
+            ?? responderErro('Código inválido, expirado ou indisponível.', 409);
 
         $achadoId = (int) $referencia['item_achado_id'];
-        $perdidoId = $referencia['item_perdido_id'] === null
-        ? null
-        : (int) $referencia['item_perdido_id'];
+        $perdidoId = inteiroOuNulo($referencia['item_perdido_id']);
 
-        for ($tentativa = 0; $tentativa < 3; $tentativa++) {
+        for ($tentativa = 1; $tentativa <= self::TENTATIVAS; $tentativa++) {
             try {
                 $this->pdo->beginTransaction();
 
-                $this->bloquearArtigos($achadoId, $perdidoId);
-
-                // Depois de bloquear os registos, confirma novamente que o código
-                // e os objetos continuam disponíveis para esta entrega.
-                $pedido = $this->pedidosLevantamento
-                    ->procurarValidoPorCodigo($codigo, true);
-
-                if (
-                    $pedido === null
-                    || (int) $pedido['item_achado_id'] !== $achadoId
-                                        || (
-                                            $pedido['item_perdido_id'] === null
-                            ? null
-                            : (int) $pedido['item_perdido_id']
-                                        ) !== $perdidoId
-                ) {
-                    throw new DomainException(
-                        'O código ou os artigos já não estão disponíveis.',
-                        409
-                    );
-                }
-
-                $pedidoId = (int) $pedido['id'];
-                $matchId = $pedido['match_id'] === null
-                ? null
-                : (int) $pedido['match_id'];
-                $recebedorId = (int) $pedido['user_id'];
-
-                if (
-                    !$this->pedidosLevantamento
-                        ->marcarUtilizado($pedidoId)
-                ) {
-                    throw new DomainException(
-                        'O código expirou ou já foi utilizado.',
-                        409
-                    );
-                }
-
-                $devolucaoId = $this->devolucoes->criar(
-                    (int) $admin['id'],
-                    [
-                        'match_id' => $matchId,
-                        'item_perdido_id' => $perdidoId,
-                        'item_achado_id' => $achadoId,
-                        'recebido_por' => $recebedorId,
-                        'ponto_recolha_id' =>
-                            (int) $pedido['ponto_recolha_id'],
-                    ]
-                );
-
-                if (
-                    !$this->artigos->marcarDevolvido($achadoId)
-                    || (
-                        $perdidoId !== null
-                        && !$this->artigos->marcarDevolvido($perdidoId)
-                    )
-                ) {
-                    throw new DomainException(
-                        'Não foi possível atualizar os artigos.',
-                        409
-                    );
-                }
-
-                if (
-                    $matchId !== null
-                    && !$this->correspondencias->concluir($matchId)
-                ) {
-                    throw new DomainException(
-                        'Não foi possível concluir a correspondência.',
-                        409
-                    );
-                }
-
-                // Cancela os outros pedidos de levantamento destes objetos, que já foram entregues.
-                $this->pedidosLevantamento->cancelarOutrosPedidos(
-                    $achadoId,
-                    $perdidoId,
-                    $pedidoId
-                );
-
-                // O objeto foi entregue: as notificações das reclamações dele passam ao histórico.
-                $this->notificacoes->arquivarPorAchado($achadoId);
+                $resposta = $this->entregarComCodigo((int) $admin['id'], $codigo, $achadoId, $perdidoId);
 
                 $this->pdo->commit();
 
-                responderJson([
-                    'estado' => 'ok',
-                    'mensagem' => 'Entrega confirmada.',
-                    'pedido' => [
-                        'id' => $pedidoId,
-                        'estado' => 'utilizado',
-                    ],
-                    'devolucao' => [
-                        'id' => $devolucaoId,
-                        'item_achado_id' => $achadoId,
-                        'item_perdido_id' => $perdidoId,
-                        'recebido_por' => $recebedorId,
-                    ],
-                ], 201);
-
-                return;
-
+                responderJson($resposta, 201);
             } catch (Throwable $erro) {
-                cancelarTransacao($this->pdo);
-
-                if ($erro instanceof DomainException) {
-                    responderErro($erro->getMessage(), $erro->getCode());
-
-                    return;
+                if (eConflitoDeConcorrencia($erro) && $tentativa < self::TENTATIVAS) {
+                    cancelarTransacao($this->pdo);
+                    continue;
                 }
 
-                if ($erro instanceof PDOException) {
-                    $codigoMysql = (int) (
-                        $erro->errorInfo[1] ?? 0
-                    );
+                $mensagem = 'Já existe uma entrega ou ocorreu um conflito. Atualiza os dados.';
 
-                    if (
-                        in_array($codigoMysql, [1213, 1205], true)
-                        && $tentativa < 2
-                    ) {
-                        continue;
-                    }
-
-                    if (
-                        in_array(
-                            $codigoMysql,
-                            [1062, 1213, 1205],
-                            true
-                        )
-                    ) {
-                        responderErro('Já existe uma entrega ou ocorreu '
-                            . 'um conflito. Atualiza os dados.', 409);
-
-                        return;
-                    }
-                }
-
-                throw $erro;
+                falhaNaTransacao($this->pdo, $erro, mensagensDeConflito($mensagem) + [
+                    BD_DUPLICADO => [$mensagem, 409],
+                ]);
             }
         }
     }
 
+    // Dentro da transação: bloqueia os artigos, volta a confirmar o código (pode ter mudado entre
+    // a primeira leitura e o bloqueio), gasta-o e conclui a entrega. Devolve a resposta da API.
+    private function entregarComCodigo(int $adminId, string $codigo, int $achadoId, ?int $perdidoId): array
+    {
+        $this->bloquearArtigos($achadoId, $perdidoId);
+
+        $pedido = $this->pedidosLevantamento->procurarValidoPorCodigo($codigo, true);
+
+        if (
+            $pedido === null
+            || (int) $pedido['item_achado_id'] !== $achadoId
+            || inteiroOuNulo($pedido['item_perdido_id']) !== $perdidoId
+        ) {
+            throw new DomainException('O código ou os artigos já não estão disponíveis.', 409);
+        }
+
+        $pedidoId = (int) $pedido['id'];
+        $recebedorId = (int) $pedido['user_id'];
+
+        if (!$this->pedidosLevantamento->marcarUtilizado($pedidoId)) {
+            throw new DomainException('O código expirou ou já foi utilizado.', 409);
+        }
+
+        $devolucaoId = $this->concluirEntrega($adminId, [
+            'match_id' => inteiroOuNulo($pedido['match_id']),
+            'item_perdido_id' => $perdidoId,
+            'item_achado_id' => $achadoId,
+            'recebido_por' => $recebedorId,
+            'ponto_recolha_id' => (int) $pedido['ponto_recolha_id'],
+        ], $pedidoId);
+
+        return [
+            'estado' => 'ok',
+            'mensagem' => 'Entrega confirmada.',
+            'pedido' => [
+                'id' => $pedidoId,
+                'estado' => 'utilizado',
+            ],
+            'devolucao' => [
+                'id' => $devolucaoId,
+                'item_achado_id' => $achadoId,
+                'item_perdido_id' => $perdidoId,
+                'recebido_por' => $recebedorId,
+            ],
+        ];
+    }
 }

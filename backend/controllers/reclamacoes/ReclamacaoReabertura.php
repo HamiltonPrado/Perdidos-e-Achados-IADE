@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+// A equipa autoriza uma nova tentativa depois de uma recusa (POST /api/admin/claims/{id}/reopen).
 trait ReclamacaoReabertura
 {
-    // Permite à equipa autorizar uma nova tentativa após uma recusa.
     public function reabrir(int $id): void
     {
         $admin = exigirAdministrador($this->pdo);
@@ -12,128 +12,49 @@ trait ReclamacaoReabertura
 
         header('Cache-Control: private, no-store');
 
-        $referencia = $this->reclamacoes->procurarPorId($id);
-
-        if ($referencia === null) {
-            responderErro('Reclamação não encontrada.', 404);
-
-            return;
-        }
+        $referencia = $this->reclamacoes->procurarPorId($id)
+            ?? responderErro('Reclamação não encontrada.', 404);
 
         $achadoId = (int) $referencia['item_achado_id'];
+        $perdidoId = inteiroOuNulo($referencia['item_perdido_id']);
 
         try {
             $this->pdo->beginTransaction();
 
-            // Bloqueia primeiro o artigo e depois a reclamação, como nas outras operações,
-            // para reduzir conflitos quando existem pedidos ao mesmo tempo.
-            $achado = $this->artigos->procurarParaAtualizacao(
-                $achadoId
-            );
-
-            $reclamacao = $this->reclamacoes->procurarPorId(
-                $id,
-                true
-            );
-
-            if ($achado === null || $reclamacao === null) {
-                throw new DomainException(
-                    'O objeto ou a reclamação não foi encontrado.',
-                    404
-                );
-            }
-
-            if ((int) $reclamacao['item_achado_id'] !== $achadoId) {
-                throw new DomainException(
-                    'A reclamação foi alterada. Atualiza os dados.',
-                    409
-                );
-            }
+            [$reclamacao, $artigos] = $this->bloquearReclamacao($id, $achadoId, $perdidoId);
+            $achado = $artigos[$achadoId];
 
             if ($reclamacao['estado'] !== 'recusada') {
-                throw new DomainException(
-                    'Só é possível reabrir reclamações recusadas.',
-                    409
-                );
+                throw new DomainException('Só é possível reabrir reclamações recusadas.', 409);
             }
 
-            if (
-                $achado['tipo'] !== 'found'
-                || $achado['estado'] !== 'ativo'
-                || $achado['estado_recepcao'] !== 'na_recepcao'
-                || $achado['ponto_recolha_id'] === null
-            ) {
-                throw new DomainException(
-                    'O objeto já não está disponível para reclamação.',
-                    409
-                );
+            if (!Item::achadoNaRececao($achado)) {
+                throw new DomainException('O objeto já não está disponível para reclamação.', 409);
             }
 
-            if (
-                !is_string($achado['pergunta_secreta'])
-                || trim($achado['pergunta_secreta']) === ''
-            ) {
-                throw new DomainException(
-                    'Define primeiro a pergunta secreta do objeto.',
-                    409
-                );
+            if (!Item::temPerguntaSecreta($achado)) {
+                throw new DomainException('Define primeiro a pergunta secreta do objeto.', 409);
             }
 
-            if ($this->reclamacoes->existeOutraAprovada(
-                $achadoId,
-                $id
-            )) {
-                throw new DomainException(
-                    'Já existe outra reclamação aprovada para este objeto.',
-                    409
-                );
+            if ($this->reclamacoes->existeOutraAprovada($achadoId, $id)) {
+                throw new DomainException('Já existe outra reclamação aprovada para este objeto.', 409);
             }
 
-            if (!$this->reclamacoes->reabrir(
-                $id,
-                (int) $admin['id']
-            )) {
-                throw new DomainException(
-                    'Não foi possível reabrir a reclamação.',
-                    409
-                );
+            if (!$this->reclamacoes->reabrir($id, (int) $admin['id'])) {
+                throw new DomainException('Não foi possível reabrir a reclamação.', 409);
             }
 
             // Avisa o aluno de que pode responder outra vez (arquiva a notificação da recusa).
             $this->notificacoes->criarDePedido($id, 'pedido_reaberto');
 
             $this->pdo->commit();
-
         } catch (Throwable $erro) {
-            cancelarTransacao($this->pdo);
-
-            if ($erro instanceof DomainException) {
-                responderErro($erro->getMessage(), $erro->getCode());
-
-                return;
-            }
-
-            if (
-                $erro instanceof PDOException
-                && in_array(
-                    (int) ($erro->errorInfo[1] ?? 0),
-                    [1213, 1205],
-                    true
-                )
-            ) {
-                responderErro('Ocorreu um conflito. '
-                    . 'Atualiza os dados e tenta novamente.', 409);
-
-                return;
-            }
-
-            throw $erro;
+            falhaNaTransacao($this->pdo, $erro, mensagensDeConflito());
         }
 
         responderJson([
             'estado' => 'ok',
-            'mensagem' => 'Reclamação reaberta. '
-                . 'O aluno pode enviar uma nova resposta.',
+            'mensagem' => 'Reclamação reaberta. O aluno pode enviar uma nova resposta.',
             'reclamacao' => [
                 'id' => $id,
                 'item_achado_id' => $achadoId,
@@ -142,5 +63,4 @@ trait ReclamacaoReabertura
             ],
         ]);
     }
-
 }
