@@ -14,16 +14,14 @@ function iniciarSessao(PDO $pdo): void
 
     session_set_save_handler($handler, true);
 
-    $https = !empty($_SERVER['HTTPS'])
-        && $_SERVER['HTTPS'] !== 'off';
-
     $iniciada = session_start([
         'use_strict_mode' => 1,
         'use_only_cookies' => 1,
         'use_cookies' => 1,
         'use_trans_sid' => 0,
         'cookie_httponly' => true,
-        'cookie_secure' => $https,
+        // Com HTTPS, o cookie só é enviado em ligações cifradas.
+        'cookie_secure' => pedidoPorHttps(),
         'cookie_samesite' => 'Lax',
         'cookie_path' => '/',
         'cookie_lifetime' => 0,

@@ -40,3 +40,24 @@ function textoOpcional(mixed $valor, string $erroTipo, string $erroTamanho, int 
 
     return $valor === '' ? null : $valor;
 }
+
+// O browser chegou por HTTPS? A API está atrás de dois nginx: o nginx-front recebe o HTTPS e
+// passa o pedido por HTTP na rede interna do Docker, indicando o protocolo original em
+// X-Forwarded-Proto. Só os nginx chegam à API, por isso este cabeçalho é de confiança.
+function pedidoPorHttps(): bool
+{
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        return true;
+    }
+
+    return strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+}
+
+// IP do browser: o primeiro endereço de X-Forwarded-For (posto pelo nginx-front); sem ele,
+// o endereço de quem ligou à API.
+function ipDoCliente(): string
+{
+    $primeiro = trim(explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '')[0]);
+
+    return filter_var($primeiro, FILTER_VALIDATE_IP) ? $primeiro : ($_SERVER['REMOTE_ADDR'] ?? '');
+}

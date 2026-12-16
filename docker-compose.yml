@@ -1,6 +1,6 @@
 # Perdidos & Achados em Docker: nginx-front → frontend (site, 2 réplicas) e nginx-api → api (PHP, 2 réplicas)
 # → MariaDB Galera (3 nós), mais backup, ia, controlo e autoheal.
-# Arrancar: cp .env.example .env  e  docker compose up -d --build   ·   Abrir: http://localhost:8080
+# Arrancar: cp .env.example .env  e  docker compose up -d --build   ·   Abrir: https://localhost:8443
 # Se o cluster não voltar sozinho: sh docker/galera/recuperar-cluster.sh
 
 x-logs: &logs
@@ -205,18 +205,37 @@ services:
     logging: *logs
 
   # Porta de entrada do site: serve o site (frontend1 e frontend2) e passa /api/ ao nginx-api.
+  # Gera uma vez o certificado HTTPS (autoassinado, para localhost) e termina. Usa a imagem do
+  # MariaDB só porque já é descarregada pelo projeto e traz o openssl (a do nginx não traz).
+  certificado:
+    image: mariadb:11.4
+    entrypoint: ["sh", "/gerar.sh"]
+    restart: "no"
+    volumes:
+      - ./docker/certificado/gerar.sh:/gerar.sh:ro
+      - certificados:/certificados
+    logging: *logs
+
   nginx-front:
     image: nginx:1.28-alpine
     restart: unless-stopped
     ports:
       # Só neste computador: o painel de testes pode parar contentores.
+      # 8443 é o site em HTTPS; 8080 (HTTP) só redireciona para lá.
+      - "127.0.0.1:8443:443"
       - "127.0.0.1:8080:80"
     volumes:
       - ./docker/nginx-front:/etc/nginx/conf.d:ro
+      - certificados:/etc/nginx/certificados:ro
     depends_on:
-      - frontend1
-      - frontend2
-      - nginx-api
+      certificado:
+        condition: service_completed_successfully
+      frontend1:
+        condition: service_started
+      frontend2:
+        condition: service_started
+      nginx-api:
+        condition: service_started
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/nginx-health"]
       interval: 15s
@@ -304,6 +323,8 @@ networks:
           ip_range: 172.29.0.128/25
 
 volumes:
+  # Certificado HTTPS do nginx-front (criado pelo serviço «certificado»).
+  certificados:
   dados_galera1:
   dados_galera2:
   dados_galera3:

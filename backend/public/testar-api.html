@@ -308,7 +308,7 @@ const GRUPOS=[
  {titulo:'API · 2 RÉPLICAS',x:406,y:206,w:338,h:88,centro:true},
  {titulo:'BASE DE DADOS · GALERA · 3 NÓS',x:120,y:336,w:520,h:126},
  {titulo:'APOIO',x:120,y:478,w:520,h:94,classe:'apoio'}];
-const SUBTITULOS={browser:'127.0.0.1:8080','nginx-front':'entrada · site','nginx-api':'API · :8081',controlo:'este painel',frontend1:'nginx · site',frontend2:'nginx · site',api1:'Apache + PHP',api2:'Apache + PHP',autoheal:'vigia',backup:'cópias de hora a hora'};
+const SUBTITULOS={browser:'localhost:8443','nginx-front':'entrada · site','nginx-api':'API · :8081',controlo:'este painel',frontend1:'nginx · site',frontend2:'nginx · site',api1:'Apache + PHP',api2:'Apache + PHP',autoheal:'vigia',backup:'cópias de hora a hora'};
 // Ligações em ângulo reto (sem cruzamentos): cada nginx distribui pelas suas 2 réplicas;
 // cada api liga só ao nó da BD em uso; a replicação entre os 3 nós é desenhada por baixo deles.
 const topo=n=>POSICOES[n][1]-CAIXA.h/2, base=n=>POSICOES[n][1]+CAIXA.h/2, cx=n=>POSICOES[n][0];
@@ -360,7 +360,7 @@ function desenharMapa(){
  const permitidos=docker.controlo?.permitidos||[];
  $('mapaAcoes').innerHTML=permitidos.length?permitidos.map(n=>{const e=est[n],corre=e.c?.estado==='running';const pill=e.cls==='ok'?'green':e.cls==='parado'?'red':'amber';
   return `<div class="acao"><div class="row between"><strong>${escapeHtml(n)}</strong><span class="pill ${pill}">${escapeHtml(e.sub)}</span></div><div class="row" style="margin-top:7px"><button class="quiet" data-acao="parar" data-servico="${n}" ${corre?'':'disabled'}>Parar</button><button class="quiet" data-acao="crash" data-servico="${n}" ${corre?'':'disabled'}>Crash</button><button class="quiet" data-acao="arrancar" data-servico="${n}" ${corre?'disabled':''}>Arrancar</button></div></div>`;}).join('')
-  :'<p class="hint">Sem ligação ao contentor «controlo». Abre o painel em http://localhost:8080/api/testar-api.html com o Docker a correr.</p>';
+  :'<p class="hint">Sem ligação ao contentor «controlo». Abre o painel em https://localhost:8443/api/testar-api.html com o Docker a correr.</p>';
  avisoMaioria(est);
  registarEventos(est);
 }

@@ -44,7 +44,9 @@ Precisa do Docker Desktop.
    docker compose up -d --build
    ```
    Na primeira vez demora alguns minutos: o `galera1` cria o cluster e as tabelas a partir de `backend/database/perdidos_achados.sql`, e a imagem da IA descarrega o modelo.
-3. Abrir <http://127.0.0.1:8080> (site, pelo `nginx-front`). A API também responde diretamente em <http://127.0.0.1:8081/api/> (`nginx-api`).
+3. Abrir <https://localhost:8443> (site em HTTPS, pelo `nginx-front`; <http://localhost:8080> redireciona para lá). A API também responde diretamente em <http://127.0.0.1:8081/api/> (`nginx-api`, só para testes neste computador).
+
+   O certificado é gerado automaticamente na primeira vez (serviço `certificado`) e é autoassinado: o browser mostra um aviso na primeira visita. Para continuar, escolhe «Avançar» / «Visitar este site». A chave privada fica só no volume `certificados` e nunca vai para o GitHub.
 
 Ver o estado dos contentores: `docker compose ps`. Parar tudo: `docker compose down` (os dados ficam guardados nos volumes).
 
