@@ -34,8 +34,32 @@
           <h1 id="titulo"></h1>
           <span id="estado"></span>
         </div>
-        <a href="#" class="botao botao--destaque" id="botao-entrada" hidden>Confirmar entrada →</a>
+        <div class="admin__acoes">
+          <a href="#" class="botao botao--destaque" id="botao-entrada" hidden>Confirmar entrada →</a>
+          <button type="button" class="botao botao--destaque" id="botao-entrega" hidden aria-expanded="false" aria-controls="painel-entrega">Registar entrega</button>
+          <a href="#" class="botao botao--contorno" id="botao-editar" hidden>Editar</a>
+          <button type="button" class="botao botao--contorno admin__arquivar" id="botao-arquivar" hidden>Arquivar</button>
+        </div>
       </div>
+      <p class="erro" id="erro-acao" role="alert" hidden></p>
+
+      <section class="caixa entrega" id="painel-entrega" hidden>
+        <div class="caixa__titulo"><h2>Registar entrega</h2></div>
+        <div id="entrega-pesquisa">
+          <label for="pesquisa-aluno" class="rotulo">Aluno que levanta o objeto</label>
+          <input id="pesquisa-aluno" type="search" class="campo" placeholder="Nome ou email do aluno" autocomplete="off" aria-describedby="entrega-ajuda">
+          <p class="ajuda" id="entrega-ajuda" aria-live="polite"></p>
+          <div id="alunos-encontrados" class="entrega__resultados"></div>
+        </div>
+        <div id="entrega-confirmar" hidden>
+          <p id="entrega-resumo"></p>
+          <div class="admin__acoes">
+            <button type="button" class="botao botao--destaque" id="botao-confirmar-entrega">Confirmar entrega</button>
+            <button type="button" class="botao botao--contorno" id="botao-trocar-aluno">Escolher outro aluno</button>
+          </div>
+        </div>
+        <p class="erro" id="erro-entrega" role="alert" hidden></p>
+      </section>
 
       <div class="admin-grelha">
         <section class="caixa">
@@ -57,6 +81,7 @@
             <div><dt class="rotulo-pequeno">Prateleira</dt><dd id="prateleira"></dd></div>
             <div><dt class="rotulo-pequeno">Ponto de recolha</dt><dd id="ponto"></dd></div>
             <div><dt class="rotulo-pequeno">Recebido em</dt><dd id="recebido"></dd></div>
+            <div id="bloco-entregue" hidden><dt class="rotulo-pequeno">Entregue por</dt><dd id="entregue-por"></dd></div>
           </dl>
           <div class="nota-cinza">
             <span class="rotulo-pequeno">Pergunta secreta</span>
@@ -69,6 +94,11 @@
           </div>
         </section>
       </div>
+
+      <section class="caixa objeto-pedidos" id="bloco-procuras" hidden>
+        <div class="caixa__titulo"><h2>Procuras parecidas</h2></div>
+        <div id="procuras"></div>
+      </section>
 
       <section class="caixa objeto-pedidos">
         <div class="caixa__titulo"><h2>Pedidos deste objeto</h2></div>
