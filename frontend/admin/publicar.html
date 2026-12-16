@@ -20,19 +20,21 @@
   <header class="admin-header" id="admin-header"></header>
 
   <main class="contentor admin">
-    <a href="objetos.html" class="voltar">← Voltar a Todos os objetos</a>
+    <a href="objetos.html" class="voltar" id="voltar">← Voltar a todos os objetos</a>
 
     <div class="admin__topo">
       <div>
-        <p class="sobretitulo">Novo objeto · Receção</p>
-        <h1>Publicar objeto encontrado</h1>
-        <p>Para objetos entregues diretamente na receção, sem registo prévio do aluno.</p>
+        <p class="sobretitulo" id="sobretitulo">Novo objeto · Receção</p>
+        <h1 id="titulo-pagina">Publicar objeto encontrado</h1>
       </div>
     </div>
+
+    <p class="erro" id="erro-pagina" role="alert" hidden></p>
 
     <form class="admin-grelha" id="form-publicar" novalidate>
       <section class="caixa">
         <h2>Informação pública</h2>
+        <div id="bloco-fotos">
         <label for="fotos" class="upload upload--compacto">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
           <span class="upload__titulo">Adicionar fotografia</span>
@@ -40,6 +42,7 @@
         </label>
         <div class="miniaturas-upload" id="miniaturas-fotos" aria-live="polite"></div>
         <span class="erro" id="erro-fotos" hidden>Junta pelo menos uma fotografia.</span>
+        </div>
         <div class="duas-colunas">
           <div class="grupo">
             <label for="titulo" class="rotulo">Nome do objeto</label>
@@ -78,15 +81,19 @@
             <select id="ponto" class="campo"></select>
           </div>
           <div class="grupo">
-            <label for="stock" class="rotulo">Localização física</label>
+            <label for="stock" class="rotulo">Prateleira</label>
             <select id="stock" class="campo"></select>
             <span class="ajuda" id="ajuda-stock"></span>
             <span class="erro" id="erro-stock" hidden>Escolhe a prateleira.</span>
           </div>
         </div>
-        <div class="grupo">
-          <label for="entregue" class="rotulo">Entregue por:<span class="rotulo__opcional"></span></label>
-          <input id="entregue" class="campo" placeholder="Ex.: aluno não identificado">
+        <div class="grupo" id="grupo-observacoes" hidden>
+          <label for="observacoes" class="rotulo">Observações internas<span class="rotulo__opcional"></span></label>
+          <textarea id="observacoes" class="campo" rows="2" maxlength="1000"></textarea>
+        </div>
+        <div class="grupo" id="grupo-entregue">
+          <label for="entregue" class="rotulo">Entregue por<span class="rotulo__opcional"></span></label>
+          <input id="entregue" class="campo" maxlength="100" placeholder="Ex.: aluno não identificado">
         </div>
         </div>
         <div class="grupo">
@@ -103,7 +110,7 @@
         </div>
         <p class="erro" id="erro-geral" role="alert" hidden></p>
         <div class="acoes-fim">
-          <a href="objetos.html" class="link-simples">Cancelar</a>
+          <a href="objetos.html" class="link-simples" id="cancelar">Cancelar</a>
           <button type="submit" class="botao botao--destaque" id="botao-publicar" disabled>Publicar objeto →</button>
         </div>
       </section>
