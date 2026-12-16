@@ -44,18 +44,25 @@ function daDecisao(n, estadoArtigo) {
   return null;
 }
 
+// Uma por objeto perdido (a API junta as sugestões da IA): `total` achados parecidos.
 function daCorrespondencia(n) {
+  const total = Number(n.total) || 1;
+  const onde = n.ponto_recolha ? ` (${n.ponto_recolha})` : '';
   return {
     chave: `notificacao:${n.id}`,
     notificacaoId: n.id,
     tipo: 'correspondencia',
     importante: true,
     lida: Boolean(Number(n.lida)),
+    itemId: n.item_id,
+    total,
     titulo: n.artigo_titulo,
     pontoRecolha: n.ponto_recolha,
     data: n.criado_em,
-    assunto: 'Pode ser o teu objeto',
-    texto: `Chegou à receção (${n.ponto_recolha}) um objeto parecido com «${n.artigo_titulo}».`,
+    assunto: total === 1 ? 'Pode ser o teu objeto' : `${total} objetos podem ser teus`,
+    texto: total === 1
+      ? `Chegou à receção${onde} um objeto parecido com «${n.artigo_titulo}».`
+      : `Há ${total} objetos na receção${onde} parecidos com «${n.artigo_titulo}».`,
   };
 }
 

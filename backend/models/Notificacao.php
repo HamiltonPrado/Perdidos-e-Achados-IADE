@@ -11,10 +11,25 @@ class Notificacao
         $this->pdo = $pdo;
     }
 
-    // Lista as correspondências da IA ainda válidas do utilizador autenticado.
+    // Lista as correspondências da IA ainda válidas do utilizador autenticado, agrupadas por
+    // objeto perdido: a IA cria uma notificação por sugestão, mas o aluno vê um só aviso por
+    // perdido, com o número de achados parecidos (`total`). `id` é o da mais recente; o aviso
+    // fica por ler enquanto houver uma sugestão por ler. O ponto de recolha só vem preenchido
+    // se todos os achados estiverem no mesmo sítio.
     public function listarPorUtilizador(int $userId): array
     {
         $sql = "
+          SELECT
+            MAX(v.id) AS id,
+            'correspondencia' AS tipo,
+            v.item_id,
+            MAX(v.artigo_titulo) AS artigo_titulo,
+            COUNT(*) AS total,
+            IF(COUNT(DISTINCT v.ponto_recolha_id) = 1, MAX(v.ponto_recolha_id), NULL) AS ponto_recolha_id,
+            IF(COUNT(DISTINCT v.ponto_recolha_id) = 1, MAX(v.ponto_recolha), NULL) AS ponto_recolha,
+            MIN(v.lida) AS lida,
+            MAX(v.criado_em) AS criado_em
+          FROM (
             SELECT
                 n.id,
                 n.tipo,
@@ -46,7 +61,9 @@ class Notificacao
               AND m.versao_perdido = perdido.versao
               AND m.versao_achado = achado.versao
               AND n.ponto_recolha_id = achado.ponto_recolha_id
-            ORDER BY n.criado_em DESC, n.id DESC
+          ) AS v
+          GROUP BY v.item_id
+          ORDER BY criado_em DESC, id DESC
         ";
 
         $consulta = $this->pdo->prepare($sql);
@@ -160,16 +177,24 @@ class Notificacao
         ]);
     }
 
-    // Marca uma notificação do utilizador como lida.
+    // Marca uma notificação do utilizador como lida. Numa correspondência da IA marca também
+    // as outras do mesmo objeto perdido, porque o aluno as vê como um só aviso.
     public function marcarLida(int $id, int $userId): bool
     {
         $consulta = $this->pdo->prepare(
-            'UPDATE notifications
-             SET lida = 1,
-                 lida_em = COALESCE(lida_em, CURRENT_TIMESTAMP)
-             WHERE id = :id
-               AND user_id = :user_id
-               AND invalidada_em IS NULL'
+            "UPDATE notifications AS n
+             INNER JOIN notifications AS alvo
+                ON alvo.id = :id
+                AND alvo.user_id = :user_id
+                AND alvo.invalidada_em IS NULL
+             SET n.lida = 1,
+                 n.lida_em = COALESCE(n.lida_em, CURRENT_TIMESTAMP)
+             WHERE n.user_id = alvo.user_id
+               AND n.invalidada_em IS NULL
+               AND (
+                    n.id = alvo.id
+                    OR (alvo.tipo = 'correspondencia' AND n.tipo = 'correspondencia' AND n.item_id = alvo.item_id)
+               )"
         );
 
         $consulta->execute([

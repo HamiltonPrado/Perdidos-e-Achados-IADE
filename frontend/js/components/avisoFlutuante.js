@@ -17,15 +17,17 @@ function zona() {
   return el;
 }
 
-export function mostrarAviso(texto, { tipo = 'ok', duracao } = {}) {
+// `acao` (opcional): { texto, aoClicar } acrescenta um botão (ex.: «Ver») que fecha o aviso.
+export function mostrarAviso(texto, { tipo = 'ok', duracao, icone, acao } = {}) {
   const aviso = document.createElement('div');
   aviso.className = `aviso-flutuante aviso-flutuante--${tipo}`;
   // Um erro é anunciado logo; uma confirmação espera que o leitor termine o que está a ler.
   aviso.setAttribute('role', tipo === 'erro' ? 'alert' : 'status');
   aviso.innerHTML = `
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[tipo] ?? ICONES.ok}</svg>
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icone ?? ICONES[tipo] ?? ICONES.ok}</svg>
     <span class="aviso-flutuante__texto"></span>
+    ${acao ? '<button type="button" class="aviso-flutuante__acao"></button>' : ''}
     <button type="button" class="aviso-flutuante__fechar" aria-label="Fechar aviso">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
     </button>`;
@@ -36,6 +38,11 @@ export function mostrarAviso(texto, { tipo = 'ok', duracao } = {}) {
     setTimeout(() => aviso.remove(), 200);
   };
   aviso.querySelector('.aviso-flutuante__fechar').addEventListener('click', fechar);
+  if (acao) {
+    const botao = aviso.querySelector('.aviso-flutuante__acao');
+    botao.textContent = acao.texto;
+    botao.addEventListener('click', () => { fechar(); acao.aoClicar(); });
+  }
 
   // Não desaparece enquanto o rato ou o foco estiverem em cima dele.
   let temporizador;

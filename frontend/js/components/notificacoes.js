@@ -3,6 +3,7 @@ import { esc, fotoVazia, formatarData, ICONE_FECHAR } from '../utilities/tools.j
 import { RECECAO } from '../utilities/rececao.js';
 import { notificacoesService, paraData } from '../services/notificacoesService.js';
 import { itemsService } from '../services/itemsService.js';
+import { mostrarAviso } from './avisoFlutuante.js';
 
 // Sino da navbar + painel lateral de notificações.
 
@@ -18,8 +19,10 @@ const ICONES = {
   correspondencia: '<circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path>',
 };
 
-// Sessão do browser: o painel abre sozinho só uma vez (ecrã «Notificação ao entrar»).
-const CHAVE_ABERTO = 'notificacoes-abertas-ao-entrar';
+// Sessão do browser: o aviso «tens notificações novas» aparece só uma vez (ao entrar).
+// O painel não abre sozinho: tapava a página e, ao abrir, marcava tudo como lido sem o aluno
+// ter escolhido ver. Fica o aviso no canto, com «Ver», e o número no sino até o abrir.
+const CHAVE_ABERTO = 'notificacoes-avisadas-ao-entrar';
 
 let notificacoes = [];
 
@@ -49,7 +52,19 @@ export async function montarNotificacoes() {
     sessionStorage.setItem(CHAVE_ABERTO, '1');
   } catch {
   }
-  if (!jaAbriu && naoLidas().length > 0) abrirPainel();
+  if (!jaAbriu && naoLidas().length > 0) avisarNovas();
+}
+
+function avisarNovas() {
+  const novas = naoLidas();
+  const texto = novas.length === 1
+    ? `${novas[0].assunto}: «${novas[0].titulo}»`
+    : `Tens ${novas.length} notificações novas.`;
+  mostrarAviso(texto, {
+    duracao: 9000,
+    icone: ICONE_SINO.replace(/^<svg[^>]*>|<\/svg>$/g, ''),
+    acao: { texto: 'Ver', aoClicar: abrirPainel },
+  });
 }
 
 const naoLidas = () => notificacoes.filter((n) => !n.lida);
@@ -168,6 +183,7 @@ function itemHtml(n) {
   let link = '';
   if (n.tipo === 'levantamento') link = `<a href="${linkLevantamento(n)}">Ver instruções de levantamento</a>`;
   if (n.tipo === 'reaberta') link = `<a href="${url('aluno/reclamar.html')}?id=${encodeURIComponent(n.itemId)}">Responder outra vez</a>`;
+  if (n.tipo === 'correspondencia') link = `<a href="${url('aluno/meus-anuncios.html')}">${n.total === 1 ? 'Ver sugestão' : 'Ver sugestões'}</a>`;
 
   return `
     <li class="notificacoes__item${n.lida ? '' : ' notificacoes__item--nova'}">
