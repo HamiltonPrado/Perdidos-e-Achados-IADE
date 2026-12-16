@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Símbolo do logo simplificado para o separador do browser: traço mais grosso e pin sem ponto,
+       para continuar legível a 16 px. -->
+  <circle cx="13" cy="13" r="9" fill="none" stroke="#ff3228" stroke-width="4"/>
+  <path d="m20 20 8 8" stroke="#ff3228" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M13 7.5a4.2 4.2 0 0 0-4.2 4.2c0 4 4.2 7 4.2 7s4.2-3 4.2-7A4.2 4.2 0 0 0 13 7.5Z" fill="#ff3228"/>
+</svg>
