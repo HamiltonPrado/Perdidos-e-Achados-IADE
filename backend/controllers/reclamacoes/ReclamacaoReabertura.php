@@ -47,6 +47,8 @@ trait ReclamacaoReabertura
             // Avisa o aluno de que pode responder outra vez (arquiva a notificação da recusa).
             $this->notificacoes->criarDePedido($id, 'pedido_reaberto');
 
+            registarAuditoria($this->pdo, 'reclamacao_reaberta', (int) $admin['id'], 'reclamacao', $id);
+
             $this->pdo->commit();
         } catch (Throwable $erro) {
             falhaNaTransacao($this->pdo, $erro, mensagensDeConflito());

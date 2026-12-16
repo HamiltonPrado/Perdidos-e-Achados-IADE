@@ -93,6 +93,8 @@ class PedidoLevantamentoController
             $pedido = $this->pedidos->procurarValidoPorCodigo($codigo, true)
                 ?? throw new DomainException('O objeto ou a reclamação já não estão disponíveis para levantamento.', 409);
 
+            registarAuditoria($this->pdo, 'codigo_emitido', $alunoId, 'reclamacao', $reclamacaoId, ['pedido_id' => (int) $pedido['id']]);
+
             $this->pdo->commit();
         } catch (Throwable $erro) {
             falhaNaTransacao($this->pdo, $erro, mensagensDeConflito('Ocorreu um conflito. Tenta novamente.') + [

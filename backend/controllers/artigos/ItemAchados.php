@@ -120,6 +120,8 @@ trait ItemAchados
             ]);
         }
 
+        registarAuditoria($this->pdo, 'achado_registado', (int) $utilizador['id'], 'artigo', $id);
+
         responderJson([
             'estado' => 'ok',
             'mensagem' => 'Objeto registado. Entrega-o à equipa '

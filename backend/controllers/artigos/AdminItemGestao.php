@@ -10,7 +10,7 @@ trait AdminItemGestao
     // Tudo na mesma transação, para não ficarem dados a meio.
     public function atualizar(int $id): void
     {
-        exigirAdministrador($this->pdo);
+        $utilizador = exigirAdministrador($this->pdo);
         exigirCsrf();
 
         header('Cache-Control: private, no-store');
@@ -36,6 +36,12 @@ trait AdminItemGestao
 
             $resultado = $this->artigos->atualizarPelaEquipa($id, $dados);
             $efeitos = $this->aplicarEfeitosDaEdicao($id, $eAchado, $resultado);
+
+            registarAuditoria($this->pdo, 'artigo_editado', (int) $utilizador['id'], 'artigo', $id, [
+                'campos' => array_keys($dados),
+                'versao' => $resultado['versao'],
+                'aprovacoes_revogadas' => $efeitos['aprovacoes_revogadas'],
+            ]);
 
             $this->pdo->commit();
         } catch (Throwable $erro) {
@@ -133,6 +139,8 @@ trait AdminItemGestao
                 responderErro('O artigo foi alterado entretanto. '
                     . 'Atualiza os dados antes de tentar novamente.', 409);
             }
+
+            registarAuditoria($this->pdo, 'artigo_arquivado', (int) $utilizador['id'], 'artigo', $id);
         }
 
         responderJson([

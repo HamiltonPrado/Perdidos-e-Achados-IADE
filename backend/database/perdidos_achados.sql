@@ -297,6 +297,39 @@ CREATE TABLE `tentativas_login` (
 -- --------------------------------------------------------
 
 --
+-- Estrutura da tabela `auditoria`
+-- Quem fez o quê, quando e de onde. Só aceita novas linhas (os triggers recusam UPDATE e DELETE).
+-- Sem chaves estrangeiras: o registo fica mesmo que o utilizador ou o artigo deixem de existir.
+--
+
+CREATE TABLE `auditoria` (
+  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+  `criado_em` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `user_id` int UNSIGNED DEFAULT NULL,
+  `email` varchar(150) DEFAULT NULL,
+  `acao` varchar(50) NOT NULL,
+  `alvo_tipo` varchar(30) DEFAULT NULL,
+  `alvo_id` int UNSIGNED DEFAULT NULL,
+  `ip` varchar(45) DEFAULT NULL,
+  `servidor` varchar(64) DEFAULT NULL,
+  `detalhes` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`detalhes`)),
+  PRIMARY KEY (`id`),
+  KEY `idx_auditoria_data` (`criado_em`),
+  KEY `idx_auditoria_utilizador` (`user_id`, `criado_em`),
+  KEY `idx_auditoria_acao` (`acao`, `criado_em`),
+  KEY `idx_auditoria_alvo` (`alvo_tipo`, `alvo_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Só se acrescentam linhas: alterar ou apagar um registo é recusado pela própria base de dados.
+CREATE TRIGGER `auditoria_sem_alteracoes` BEFORE UPDATE ON `auditoria` FOR EACH ROW
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'O registo de auditoria não pode ser alterado.';
+
+CREATE TRIGGER `auditoria_sem_apagar` BEFORE DELETE ON `auditoria` FOR EACH ROW
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'O registo de auditoria não pode ser apagado.';
+
+-- --------------------------------------------------------
+
+--
 -- Estrutura da tabela `users`
 --
 

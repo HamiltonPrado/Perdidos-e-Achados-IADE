@@ -30,6 +30,8 @@ trait AdminItemRececao
             // Os novos artigos começam na versão 1.
             $this->filaIa->agendar($id, 1);
 
+            registarAuditoria($this->pdo, 'achado_publicado_rececao', (int) $utilizador['id'], 'artigo', $id);
+
             $this->pdo->commit();
 
         } catch (Throwable $erro) {
@@ -95,6 +97,8 @@ trait AdminItemRececao
             // Confirma a entrada na receção e guarda o trabalho da IA na mesma transação;
             // se uma parte falhar, desfaz também a outra.
             $this->filaIa->agendar($id, $novaVersao);
+
+            registarAuditoria($this->pdo, 'achado_recebido', (int) $admin['id'], 'artigo', $id, ['prateleira' => $dados['localizacao_stock']]);
 
             $this->pdo->commit();
 

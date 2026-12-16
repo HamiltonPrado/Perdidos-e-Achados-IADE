@@ -118,6 +118,7 @@ O autor pode adicionar/remover fotos dos seus perdidos ativos e dos seus achados
 | POST | `/api/admin/collection-requests/{codigo}/confirm` | Admin | Confirma entrega e utiliza código |
 | POST | `/api/admin/items/{id}/return` | Admin | Regista devolução manual |
 | GET | `/api/admin/returns` | Admin | Histórico em `devolucoes` |
+| GET | `/api/admin/audit` | Admin | Registo de auditoria (ver abaixo) |
 
 ## Artigos
 
@@ -338,6 +339,37 @@ A equipa consulta `GET /api/admin/collection-requests/{codigo}` e confirma prese
 A confirmação válida devolve 201, marca o pedido `utilizado`, regista a devolução, marca o achado e o perdido associado, se existir, como `devolvido`, e cancela outros códigos pendentes dos artigos entregues. Perdido e correspondência de IA associados são opcionais. A segunda utilização devolve 409. As alterações são executadas numa transação.
 
 Devolução manual: `POST /api/admin/items/{id}/return` exige `recebido_por`, identificador de uma conta ativa. `item_perdido_id` e `match_id` são opcionais; uma correspondência exige o perdido associado. Continua reservada à equipa e valida as associações antes de guardar. O histórico está em `GET /api/admin/returns`.
+
+## Auditoria
+
+Cada ação importante fica registada em dois sítios independentes: na tabela `auditoria` (replicada pelo Galera; os triggers recusam `UPDATE` e `DELETE`) e nos logs do contentor da API, numa linha JSON começada por `AUDITORIA` (`docker compose logs api1 api2 | grep AUDITORIA`). Nas ações feitas numa transação, o registo faz parte dela: se a ação for desfeita, o registo também é. O código de levantamento e as palavras-passe nunca são registados.
+
+Ações registadas: `login`, `login_falhado`, `login_bloqueado`, `logout`, `perdido_registado`, `achado_registado`, `achado_publicado_rececao`, `achado_recebido`, `artigo_editado`, `artigo_arquivado`, `perdido_resolvido`, `foto_adicionada`, `foto_removida`, `reclamacao_criada`, `reclamacao_reenviada`, `reclamacao_aprovada`, `reclamacao_recusada`, `reclamacao_reaberta`, `codigo_emitido`, `entrega_por_codigo`, `entrega_manual`, `perfil_alterado`.
+
+`GET /api/admin/audit` (só a equipa) devolve os registos mais recentes primeiro. Parâmetros opcionais: `acao` (ex.: `login_falhado`), `utilizador` (id), `limite` (1 a 200, por omissão 50) e `antes_de` (id do último registo recebido, para a página seguinte).
+
+```json
+{
+  "estado": "ok",
+  "registos": [
+    {
+      "id": 11,
+      "criado_em": "2026-12-16 15:29:07.688",
+      "acao": "entrega_por_codigo",
+      "user_id": 1,
+      "utilizador": "Leonor",
+      "email": null,
+      "alvo_tipo": "artigo",
+      "alvo_id": 879,
+      "ip": "172.29.0.128",
+      "servidor": "api2",
+      "detalhes": { "devolucao_id": 31, "pedido_id": 40, "recebido_por": 2 }
+    }
+  ]
+}
+```
+
+`servidor` indica a réplica da API que tratou o pedido (`api1` ou `api2`). Em Docker Desktop, `ip` é o endereço com que o pedido chega ao `nginx-front` dentro da rede do Docker.
 
 ## Estados e erros
 

@@ -39,6 +39,8 @@ trait ReclamacaoDecisao
             // Notificação para o aluno, na mesma transação da decisão.
             $this->notificacoes->criarDePedido($id, $aprovar ? 'pedido_aprovado' : 'pedido_recusado');
 
+            registarAuditoria($this->pdo, $aprovar ? 'reclamacao_aprovada' : 'reclamacao_recusada', (int) $admin['id'], 'reclamacao', $id, ['achado_id' => $achadoId]);
+
             $this->pdo->commit();
         } catch (Throwable $erro) {
             falhaNaTransacao($this->pdo, $erro, mensagensDeConflito());

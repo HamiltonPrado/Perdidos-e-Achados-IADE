@@ -36,6 +36,7 @@ class AutenticacaoController
         $espera = $this->tentativas->segundosBloqueado($emailNormalizado);
 
         if ($espera > 0) {
+            registarAuditoria($this->pdo, 'login_bloqueado', null, email: $emailNormalizado);
             header('Retry-After: ' . $espera);
             responderErro('Demasiadas tentativas falhadas. Tenta outra vez daqui a '
                 . max(1, (int) ceil($espera / 60)) . ' min.', 429);
@@ -45,10 +46,12 @@ class AutenticacaoController
 
         if ($utilizador === null) {
             $this->tentativas->registarFalha($emailNormalizado);
+            registarAuditoria($this->pdo, 'login_falhado', null, email: $emailNormalizado);
             responderErro('Email ou password incorretos.', 401);
         }
 
         $this->tentativas->limpar($emailNormalizado);
+        registarAuditoria($this->pdo, 'login', (int) $utilizador['id'], email: $emailNormalizado);
 
         responderJson([
             'estado' => 'ok',
@@ -155,6 +158,8 @@ class AutenticacaoController
                 'Não foi possível remover o cookie.'
             );
         }
+
+        registarAuditoria($this->pdo, 'logout', $userId);
 
         responderJson([
             'estado' => 'ok',

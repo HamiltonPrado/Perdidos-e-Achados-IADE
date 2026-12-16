@@ -47,6 +47,11 @@ trait DevolucaoManual
                 'ponto_recolha_id' => (int) $achado['ponto_recolha_id'],
             ]);
 
+            registarAuditoria($this->pdo, 'entrega_manual', (int) $admin['id'], 'artigo', $achadoId, [
+                'devolucao_id' => $devolucaoId,
+                'recebido_por' => $recebedorId,
+            ]);
+
             $this->pdo->commit();
         } catch (Throwable $erro) {
             falhaNaTransacao($this->pdo, $erro, [

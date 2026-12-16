@@ -40,6 +40,8 @@ class FotoController
             $fotoId = $this->fotografias->criar($itemId, $foto['mime'], $foto['dados']);
             $this->pedirNovaAnalise($artigo);
 
+            registarAuditoria($this->pdo, 'foto_adicionada', (int) $utilizador['id'], 'artigo', $itemId, ['foto_id' => $fotoId]);
+
             $this->pdo->commit();
         } catch (Throwable $erro) {
             falhaNaTransacao($this->pdo, $erro);
@@ -132,6 +134,8 @@ class FotoController
             }
 
             $this->pedirNovaAnalise($artigo);
+
+            registarAuditoria($this->pdo, 'foto_removida', (int) $utilizador['id'], 'artigo', $itemId, ['foto_id' => $id]);
 
             $this->pdo->commit();
         } catch (Throwable $erro) {

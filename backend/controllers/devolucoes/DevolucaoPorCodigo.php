@@ -81,6 +81,13 @@ trait DevolucaoPorCodigo
             'ponto_recolha_id' => (int) $pedido['ponto_recolha_id'],
         ], $pedidoId);
 
+        // O código nunca vai para o registo: só o id do pedido a que pertence.
+        registarAuditoria($this->pdo, 'entrega_por_codigo', $adminId, 'artigo', $achadoId, [
+            'devolucao_id' => $devolucaoId,
+            'pedido_id' => $pedidoId,
+            'recebido_por' => $recebedorId,
+        ]);
+
         return [
             'estado' => 'ok',
             'mensagem' => 'Entrega confirmada.',

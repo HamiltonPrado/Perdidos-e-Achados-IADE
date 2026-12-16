@@ -59,6 +59,7 @@ $rotas = [
     ['POST', '/api/admin/items/{id}/return', [DevolucaoController::class, 'criar'], SEM_ARTIGO],
     ['GET', '/api/admin/returns', [DevolucaoController::class, 'listarTodos']],
     ['GET', '/api/admin/users', [AdminUtilizadorController::class, 'pesquisar']],
+    ['GET', '/api/admin/audit', [AuditoriaController::class, 'listar']],
     ['POST', '/api/admin/collection-requests/{codigo}/confirm', [DevolucaoController::class, 'confirmarPorCodigo']],
 
     // Notificações

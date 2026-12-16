@@ -35,6 +35,8 @@ trait ReclamacaoCriacao
 
             [$id, $codigoHttp] = $this->guardarResposta($alunoId, $achado, $dados);
 
+            registarAuditoria($this->pdo, $codigoHttp === 201 ? 'reclamacao_criada' : 'reclamacao_reenviada', $alunoId, 'reclamacao', $id, ['achado_id' => $achadoId]);
+
             $this->pdo->commit();
         } catch (Throwable $erro) {
             falhaNaTransacao($this->pdo, $erro, [

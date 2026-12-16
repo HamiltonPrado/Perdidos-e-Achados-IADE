@@ -26,6 +26,8 @@ trait ItemPerdidos
             // Os novos artigos começam na versão 1.
             $this->filaIa->agendar($id, 1);
 
+            registarAuditoria($this->pdo, 'perdido_registado', (int) $utilizador['id'], 'artigo', $id);
+
             $this->pdo->commit();
 
         } catch (Throwable $erro) {
@@ -85,6 +87,8 @@ trait ItemPerdidos
                 responderErro('O artigo foi alterado entretanto. '
                     . 'Atualiza os dados antes de tentar novamente.', 409);
             }
+
+            registarAuditoria($this->pdo, 'perdido_resolvido', (int) $utilizador['id'], 'artigo', $id);
         }
 
         responderJson([

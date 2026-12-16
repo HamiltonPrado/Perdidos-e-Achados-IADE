@@ -57,6 +57,11 @@ class PerfilController
                 $this->utilizadores->removerFoto($id);
             }
 
+            registarAuditoria($this->pdo, 'perfil_alterado', (int) $id, 'utilizador', (int) $id, [
+                'nome' => $nome !== null,
+                'foto' => $foto !== null ? 'nova' : ($removerFoto ? 'removida' : null),
+            ]);
+
             $this->pdo->commit();
         } catch (Throwable $erro) {
             cancelarTransacao($this->pdo);
