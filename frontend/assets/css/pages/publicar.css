@@ -50,19 +50,6 @@
   margin: -8px 0 0;
 }
 
-.publicar__nota {
-  background: var(--cor-cinza-suave);
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 14px;
-}
-
-.publicar__nota span {
-  color: var(--cor-texto-secundario);
-}
-
 .publicar__acoes {
   display: flex;
   justify-content: flex-end;
