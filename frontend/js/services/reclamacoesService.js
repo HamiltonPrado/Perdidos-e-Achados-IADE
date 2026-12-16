@@ -28,7 +28,7 @@ export const reclamacoesService = {
       resposta: dados.resposta,
       informacao_adicional: dados.informacao || null,
     });
-    return doBackend({ ...reclamacao, resposta: dados.resposta, informacao_adicional: dados.informacao });
+    return doBackend(reclamacao);
   },
 
   // GET /api/claims/mine  →  { reclamacoes: [...] }

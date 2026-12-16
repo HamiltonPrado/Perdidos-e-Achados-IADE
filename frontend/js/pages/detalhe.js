@@ -78,7 +78,7 @@ if (requerLogin()) {
     }
     if (isLoggedIn()) {
       const minhas = await reclamacoesService.getMinhas();
-      if (minhas.some((r) => r.itemId === item.id)) {
+      if (minhas.some((r) => r.itemId === item.id && r.estado !== 'reaberta')) {
         $('ja-reclamei').hidden = false;
         return;
       }

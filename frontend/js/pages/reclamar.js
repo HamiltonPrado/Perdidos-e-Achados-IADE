@@ -35,7 +35,8 @@ async function iniciar() {
   }
 
   const minhas = await reclamacoesService.getMinhas();
-  if (minhas.some((r) => r.itemId === item.id)) {
+  // Reaberto pela receção: o aluno pode enviar uma nova resposta.
+  if (minhas.some((r) => r.itemId === item.id && r.estado !== 'reaberta')) {
     mostrarEnviado();
     return;
   }
