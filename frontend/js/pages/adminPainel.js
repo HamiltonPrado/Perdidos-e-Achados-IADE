@@ -28,6 +28,15 @@ async function iniciar() {
   const porReceber = objetos.filter((o) => o.estado === 'por_receber');
   const naRececao = objetos.filter((o) => o.estado === 'por_reclamar' || o.estado === 'reclamado');
 
+  // Uma frase com o que precisa de ação, para quem abre o painel saber logo o que fazer.
+  const falta = [
+    pendentes.length && `${pendentes.length} ${pendentes.length === 1 ? 'pedido' : 'pedidos'} por validar`,
+    porReceber.length && `${porReceber.length} ${porReceber.length === 1 ? 'objeto' : 'objetos'} por receber`,
+  ].filter(Boolean);
+  $('resumo').textContent = falta.length
+    ? `Tens ${falta.join(' e ')}.`
+    : 'Está tudo em dia: não há pedidos por validar nem objetos por receber.';
+
   const cartoes = [
     [naRececao.length, 'Objetos na receção', 'objetos.html?separador=rececao', false],
     [pendentes.length, 'Pedidos por validar', 'objetos.html?separador=pedidos', pendentes.length > 0],
