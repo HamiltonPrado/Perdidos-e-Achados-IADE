@@ -66,6 +66,7 @@ trait ItemConsultas
                 i.estado_recepcao,
                 i.localizacao_stock,
                 i.observacoes_internas,
+                i.entregue_por,
                 i.recebido_por,
                 i.recebido_em,
                 i.ia_estado,
@@ -317,6 +318,50 @@ trait ItemConsultas
         return array_map([$this, 'adicionarReferencia'], $consulta->fetchAll());
     }
 
+    // O inverso de listarSugestoesIa, só para a equipa: as procuras ativas de alunos que a IA
+    // achou parecidas com este achado, com quem procura (nome e email) para a receção o avisar.
+    public function listarProcurasParecidas(int $achadoId, int $limite = 10): array
+    {
+        $consulta = $this->pdo->prepare("
+            SELECT
+                i.id,
+                i.tipo,
+                i.titulo,
+                i.descricao,
+                c.nome AS categoria,
+                l.nome AS local,
+                i.data_ocorrencia,
+                i.estado_recepcao,
+                i.criado_em,
+                m.score,
+                m.id AS match_id,
+                i.user_id AS aluno_id,
+                u.nome AS aluno_nome,
+                u.email AS aluno_email
+            FROM matches AS m
+            INNER JOIN items AS i
+                ON i.id = m.item_id
+            INNER JOIN users AS u
+                ON u.id = i.user_id
+            INNER JOIN categories AS c
+                ON c.id = i.category_id
+            INNER JOIN locations AS l
+                ON l.id = i.location_id
+            WHERE m.matched_item_id = :achado
+              AND m.estado = 'sugerido'
+              AND i.tipo = 'lost'
+              AND i.estado = 'ativo'
+            ORDER BY m.score DESC, i.id DESC
+            LIMIT :limite
+        ");
+
+        $consulta->bindValue(':achado', $achadoId, PDO::PARAM_INT);
+        $consulta->bindValue(':limite', $limite, PDO::PARAM_INT);
+        $consulta->execute();
+
+        return array_map([$this, 'adicionarReferencia'], $consulta->fetchAll());
+    }
+
     // Filtros opcionais da lista de achados → [condições SQL, valores para os marcadores].
     private function condicoesAchados(array $filtros): array
     {
@@ -383,6 +428,7 @@ trait ItemConsultas
             resposta_esperada,
             localizacao_stock,
             observacoes_internas,
+            entregue_por,
             recebido_por,
             recebido_em,
             versao,
@@ -404,4 +450,61 @@ trait ItemConsultas
         return $artigo === false ? null : $this->adicionarReferencia($artigo);
     }
 
+    // Detalhe de um artigo para a página da equipa: os campos de gestão e também os nomes
+    // (categoria, local, ponto de recolha, quem registou) e os ids das fotos. Assim a página
+    // não precisa de carregar o inventário inteiro só para mostrar os nomes.
+    // Só leitura; para editar com bloqueio usa procurarParaGestao().
+    public function procurarDetalheGestao(int $id): ?array
+    {
+        $consulta = $this->pdo->prepare('
+            SELECT
+                i.id,
+                i.user_id,
+                u.nome AS reportado_por,
+                i.tipo,
+                i.estado,
+                i.estado_recepcao,
+                i.titulo,
+                i.descricao,
+                i.category_id,
+                c.nome AS categoria,
+                i.location_id,
+                l.nome AS local,
+                i.ponto_recolha_id,
+                p.nome AS ponto_recolha,
+                i.data_ocorrencia,
+                i.pergunta_secreta,
+                i.resposta_esperada,
+                i.localizacao_stock,
+                i.observacoes_internas,
+                i.entregue_por,
+                i.recebido_por,
+                i.recebido_em,
+                i.criado_em,
+                i.versao,
+                i.ia_estado
+            FROM items AS i
+            INNER JOIN users AS u ON u.id = i.user_id
+            INNER JOIN categories AS c ON c.id = i.category_id
+            INNER JOIN locations AS l ON l.id = i.location_id
+            LEFT JOIN pontos_recolha AS p ON p.id = i.ponto_recolha_id
+            WHERE i.id = :id
+            LIMIT 1
+        ');
+        $consulta->execute(['id' => $id]);
+
+        $artigo = $consulta->fetch();
+
+        if ($artigo === false) {
+            return null;
+        }
+
+        $fotos = $this->pdo->prepare(
+            'SELECT id FROM item_photos WHERE item_id = :id ORDER BY id'
+        );
+        $fotos->execute(['id' => $id]);
+        $artigo['foto_ids'] = array_map('intval', $fotos->fetchAll(PDO::FETCH_COLUMN));
+
+        return $this->adicionarReferencia($artigo);
+    }
 }

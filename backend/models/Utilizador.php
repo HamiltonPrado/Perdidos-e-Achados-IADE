@@ -75,6 +75,34 @@ class Utilizador
         return $utilizador === false ? null : $utilizador;
     }
 
+    // Pesquisa de alunos para a equipa (ex.: entrega presencial): contas de aluno ativas cujo
+    // nome ou email contém o texto. Os carateres especiais do LIKE (% e _) são tratados como texto.
+    public function pesquisarAlunos(string $texto, int $limite = 8): array
+    {
+        $padrao = '%' . addcslashes($texto, '\\%_') . '%';
+
+        $consulta = $this->pdo->prepare(
+            "SELECT id, nome, email
+             FROM users
+             WHERE role = 'user'
+               AND ativo = 1
+               AND (nome LIKE :nome OR email LIKE :email)
+             ORDER BY nome, id
+             LIMIT :limite"
+        );
+
+        $consulta->bindValue(':nome', $padrao);
+        $consulta->bindValue(':email', $padrao);
+        $consulta->bindValue(':limite', $limite, PDO::PARAM_INT);
+        $consulta->execute();
+
+        return array_map(static fn (array $u): array => [
+            'id' => (int) $u['id'],
+            'nome' => $u['nome'],
+            'email' => $u['email'],
+        ], $consulta->fetchAll());
+    }
+
     public function atualizarNome(int $id, string $nome): void
     {
         $this->pdo->prepare('UPDATE users SET nome = :nome WHERE id = :id')

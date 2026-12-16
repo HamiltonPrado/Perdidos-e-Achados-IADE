@@ -53,6 +53,11 @@ class Devolucao
             d.match_id,
             d.item_achado_id,
             achado.titulo AS achado_titulo,
+            (
+                SELECT MIN(f.id)
+                FROM item_photos AS f
+                WHERE f.item_id = achado.id
+            ) AS achado_foto_id,
             d.item_perdido_id,
             perdido.titulo AS perdido_titulo,
             d.recebido_por,
@@ -76,7 +81,12 @@ class Devolucao
          ORDER BY d.devolvido_em DESC, d.id DESC'
         );
 
-        return $consulta->fetchAll();
+        // Referência e foto do achado já aqui: a lista de devolvidos não precisa do inventário.
+        return array_map(static function (array $d): array {
+            $d['achado_referencia'] = Item::formatarReferenciaAchado((int) $d['item_achado_id']);
+
+            return $d;
+        }, $consulta->fetchAll());
     }
 
 }

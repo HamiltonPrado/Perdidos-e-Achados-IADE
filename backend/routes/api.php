@@ -53,6 +53,7 @@ $rotas = [
     ['PUT', '/api/admin/items/{id}', [AdminItemController::class, 'atualizar'], SEM_ARTIGO],
     ['POST', '/api/admin/items/{id}/receive', [AdminItemController::class, 'confirmarEntrada'], SEM_ARTIGO],
     ['GET', '/api/admin/items/{id}', [AdminItemController::class, 'mostrar'], SEM_ARTIGO],
+    ['GET', '/api/admin/items/{id}/matches', [AdminItemController::class, 'procurasParecidas'], SEM_ARTIGO],
 
     // Fotografias
     ['POST', '/api/items/{id}/photos', [FotoController::class, 'adicionar'], SEM_ARTIGO],
@@ -63,6 +64,7 @@ $rotas = [
     // Devoluções (equipa)
     ['POST', '/api/admin/items/{id}/return', [DevolucaoController::class, 'criar'], SEM_ARTIGO],
     ['GET', '/api/admin/returns', [DevolucaoController::class, 'listarTodos']],
+    ['GET', '/api/admin/users', [AdminUtilizadorController::class, 'pesquisar']],
     ['POST', '/api/admin/collection-requests/{codigo}/confirm', [DevolucaoController::class, 'confirmarPorCodigo']],
 
     // Notificações

@@ -38,7 +38,7 @@ class AdminItemController
 
         header('Cache-Control: private, no-store');
 
-        $artigo = $this->artigos->procurarParaGestao($id);
+        $artigo = $this->artigos->procurarDetalheGestao($id);
 
         if ($artigo === null) {
             responderErro('Artigo não encontrado.', 404);
@@ -49,6 +49,28 @@ class AdminItemController
         responderJson([
             'estado' => 'ok',
             'artigo' => $artigo,
+        ]);
+    }
+
+    // Procuras de alunos que a IA achou parecidas com um achado (para a receção avisar o dono).
+    public function procurasParecidas(int $id): void
+    {
+        exigirAdministrador($this->pdo);
+
+        header('Cache-Control: private, no-store');
+
+        $artigo = $this->artigos->procurarPorId($id);
+
+        if ($artigo === null || $artigo['tipo'] !== 'found') {
+            responderErro('Artigo não encontrado.', 404);
+
+            return;
+        }
+
+        responderJson([
+            'estado' => 'ok',
+            'ia_estado' => $artigo['ia_estado'],
+            'procuras' => $this->artigos->listarProcurasParecidas($id),
         ]);
     }
 

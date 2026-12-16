@@ -177,15 +177,21 @@ trait ReclamacaoCriacao
             throw $erro;
         }
 
+        // Devolve a reclamação completa, com os mesmos campos de GET /api/claims/mine.
+        $reclamacao = $this->reclamacoes->procurarDoAluno(
+            $id,
+            (int) $utilizador['id']
+        ) ?? [
+            'id' => $id,
+            'item_achado_id' => $achadoId,
+            'item_perdido_id' => $perdidoId,
+            'estado' => 'pendente',
+        ];
+
         responderJson([
             'estado' => 'ok',
             'mensagem' => 'Reclamação enviada para análise da equipa.',
-            'reclamacao' => [
-                'id' => $id,
-                'item_achado_id' => $achadoId,
-                'item_perdido_id' => $perdidoId,
-                'estado' => 'pendente',
-            ],
+            'reclamacao' => $reclamacao,
         ], $codigoHttp);
     }
 

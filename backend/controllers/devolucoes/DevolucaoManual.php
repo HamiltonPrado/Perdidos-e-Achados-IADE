@@ -51,6 +51,13 @@ trait DevolucaoManual
                 );
             }
 
+            if ($achado['estado_recepcao'] !== 'na_recepcao') {
+                throw new DomainException(
+                    'O objeto ainda não foi entregue na receção.',
+                    409
+                );
+            }
+
             if ($achado['ponto_recolha_id'] === null) {
                 throw new DomainException(
                     'O achado não tem um ponto de recolha definido.',
