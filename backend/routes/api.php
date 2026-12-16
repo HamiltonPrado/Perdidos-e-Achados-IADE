@@ -65,7 +65,7 @@ $rotas = [
     ['GET', '/api/notifications', [NotificacaoController::class, 'listar']],
     ['PATCH', '/api/notifications/{id}/read', [NotificacaoController::class, 'marcarLida'], SEM_NOTIFICACAO],
 
-    // Levantamentos (a rota das notificações é antiga: só responde que o código vem da reclamação)
+    // Levantamentos: o aluno pede o código a partir da reclamação aprovada; a receção consulta-o
     ['GET', '/api/admin/collection-requests/{codigo}', [PedidoLevantamentoController::class, 'consultar']],
     ['POST', '/api/claims/{id}/collection-request', [PedidoLevantamentoController::class, 'criarPorReclamacao'], SEM_RECLAMACAO],
 
