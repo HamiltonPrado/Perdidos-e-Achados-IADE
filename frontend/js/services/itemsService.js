@@ -44,7 +44,7 @@ export const itemsService = {
   },
 
   // GET /api/items/mine  →  { artigos: [...] }  (perdidos e achados do utilizador)
-  // Aqui só interessam os achados que a pessoa registou (Meus anúncios e contador da navbar).
+  // Aqui só interessam os achados que a pessoa registou (Meus registos e contador da navbar).
   async getMine() {
     const { artigos } = await api.get('/items/mine');
     return artigos

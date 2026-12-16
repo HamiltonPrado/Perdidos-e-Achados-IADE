@@ -11,7 +11,7 @@ const LINKS = [
     ['inicio', url('index.html'), 'Explorar'],
     ['procurar', url('aluno/procurar.html'), 'Perdi um objeto'],
     ['publicar', url('aluno/publicar.html'), 'Encontrei um objeto'],
-    ['meus-anuncios', url('aluno/meus-anuncios.html'), 'Meus anúncios'],
+    ['meus-anuncios', url('aluno/meus-anuncios.html'), 'Meus registos'],
 ];
 
 const ICONE_MENU = 'M4 7h16M4 12h16M4 17h16';
