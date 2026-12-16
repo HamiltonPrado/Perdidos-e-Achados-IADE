@@ -81,12 +81,36 @@ function mostrarEstado(p) {
       ? `O aluno recebeu o código de levantamento <b>${esc(p.codigo)}</b>. Quando vier à receção, regista o levantamento no painel.`
       : 'O aluno vai receber um código para levantar o objeto na receção.'],
     recusada: ['Pedido recusado.', `Motivo: ${esc(p.motivo || '—')}`],
+    reaberta: ['Pedido reaberto.', 'O aluno foi avisado e pode enviar uma nova resposta. O pedido volta aqui quando o aluno responder.'],
     concluida: ['Objeto levantado.', 'Este pedido já foi concluído com a entrega do objeto.'],
+    fechada: ['Pedido fechado.', 'O objeto já não está na receção (foi entregue a outra pessoa ou arquivado).'],
   };
   const [titulo, texto] = textos[p.estado] ?? [`Estado: ${esc(p.estado)}`, ''];
+  // Recusa por engano (ou o aluno pode explicar melhor): reabrir, enquanto o objeto estiver na receção.
+  const podeReabrir = p.estado === 'recusada' && p.estadoArtigo === 'ativo';
   $('resultado').innerHTML = `<div><b>${titulo}</b><p>${texto}</p></div>
-    <a href="objetos.html?separador=pedidos" class="botao botao--contorno">Voltar aos pedidos</a>`;
+    <div class="admin__acoes">
+      ${podeReabrir ? '<button type="button" class="botao botao--contorno" id="botao-reabrir">Reabrir pedido</button>' : ''}
+      <a href="objetos.html?separador=pedidos" class="botao botao--contorno">Voltar aos pedidos</a>
+    </div>`;
   $('resultado').hidden = false;
+  if (podeReabrir) $('botao-reabrir').addEventListener('click', () => reabrir(p));
+}
+
+async function reabrir(p) {
+  const nome = p.aluno?.nome ?? 'o aluno';
+  if (!window.confirm(`Reabrir o pedido de ${nome} para «${p.objeto}»?\n\n${nome} é avisado e pode enviar uma nova resposta à pergunta secreta.`)) return;
+  const botao = $('botao-reabrir');
+  botao.disabled = true;
+  $('erro-geral').hidden = true;
+  try {
+    mostrarEstado(await adminService.reabrirPedido(p.id));
+    mostrarAviso('Pedido reaberto. O aluno foi avisado.');
+  } catch (erro) {
+    $('erro-geral').textContent = erro.message;
+    $('erro-geral').hidden = false;
+    botao.disabled = false;
+  }
 }
 
 async function decidir(id, estado, motivo = '') {
