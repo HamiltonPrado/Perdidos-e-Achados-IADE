@@ -11,6 +11,7 @@
 .mapa svg{width:100%;height:auto;display:block}
 .mapa .aresta{stroke:#cfd9d1;stroke-width:2;fill:none}.mapa .aresta.tracejada{stroke-dasharray:4 5}
 .mapa .aresta.ativa{stroke:var(--green);stroke-width:3.5;stroke-dasharray:8 7;animation:fluxo .9s linear infinite}
+.mapa .aresta.possivel{stroke:#9fcf86;stroke-width:2.5}
 .mapa .aresta.rep{stroke:#8fb7a6;stroke-width:2.5}.mapa .aresta.rep.ativa{stroke:#2d8a6b;stroke-width:2.5;stroke-dasharray:3 6}
 .mapa .caixa rect{stroke-width:1.5;rx:10}.mapa .caixa.ok rect{fill:#ecf7e3;stroke:#9fcf86}.mapa .caixa.aviso rect{fill:#fff7df;stroke:#e5c46e}.mapa .caixa.parado rect{fill:#fff0ee;stroke:#e29a93}.mapa .caixa.neutro rect{fill:#f3f5f1;stroke:#cdd6ce}
 .mapa .caixa.uso rect{stroke:var(--green);stroke-width:3}
@@ -310,7 +311,7 @@ const GRUPOS=[
  {titulo:'APOIO',x:120,y:478,w:520,h:94,classe:'apoio'}];
 const SUBTITULOS={browser:'localhost:8443','nginx-front':'entrada · site','nginx-api':'API · :8081',controlo:'este painel',frontend1:'nginx · site',frontend2:'nginx · site',api1:'Apache + PHP',api2:'Apache + PHP',autoheal:'vigia',backup:'cópias de hora a hora'};
 // Ligações em ângulo reto (sem cruzamentos): cada nginx distribui pelas suas 2 réplicas;
-// cada api liga só ao nó da BD em uso; a replicação entre os 3 nós é desenhada por baixo deles.
+// cada api liga aos 3 nós da BD (o nó em uso fica destacado); a replicação entre os 3 nós é desenhada por baixo deles.
 const topo=n=>POSICOES[n][1]-CAIXA.h/2, base=n=>POSICOES[n][1]+CAIXA.h/2, cx=n=>POSICOES[n][0];
 const cotovelo=(a,b,yMeio)=>`M${cx(a)},${base(a)} V${yMeio} H${cx(b)} V${topo(b)}`;
 const arco=(a,b,fundo)=>`M${cx(a)},${base(a)} C${cx(a)},${fundo} ${cx(b)},${fundo} ${cx(b)},${base(b)}`;
@@ -340,18 +341,19 @@ function desenharMapa(){
  const vivo=n=>est[n].cls==='ok';
  const linha=(d,cls)=>`<path class="aresta ${cls}" d="${d}"/>`;
  const fluxo=(a,b)=>vivo(a)&&vivo(b)?'ativa':'tracejada';
- const emUso=docker.cluster?.bd_em_uso;
+ const emUso=docker.cluster?.bd_em_uso, NOS_BD=['galera1','galera2','galera3'], BARRAMENTO=324;
  const linhas=[
   linha(`M${cx('browser')},${base('browser')} V82 H${cx('nginx-front')} V${topo('nginx-front')}`,fluxo('browser','nginx-front')),
   // O nginx-front passa /api/ ao nginx-api (linha horizontal entre os dois).
   linha(`M${cx('nginx-front')+CAIXA.w/2},${POSICOES['nginx-front'][1]} H${cx('nginx-api')-CAIXA.w/2}`,fluxo('nginx-front','nginx-api')),
   ...['frontend1','frontend2'].map(n=>linha(cotovelo('nginx-front',n,180),fluxo('nginx-front',n))),
   ...['api1','api2'].map(n=>linha(cotovelo('nginx-api',n,180),fluxo('nginx-api',n))),
-  // Cada api liga ao nó em uso; sem esse dado (painel sem sessão da equipa), liga ao grupo da BD,
-  // ativa se a api e pelo menos um nó estiverem a funcionar.
-  ...['api1','api2'].map(n=>emUso&&POSICOES[emUso]
-    ? linha(cotovelo(n,emUso,n==='api1'?308:320),fluxo(n,emUso))
-    : linha(`M${cx(n)},${base(n)} V${n==='api1'?308:320} H380 V336`,vivo(n)&&['galera1','galera2','galera3'].some(vivo)?'ativa':'tracejada')),
+  // Cada api conhece os 3 nós (DB_HOST=galera1,galera2,galera3): as duas descem até um barramento por cima
+  // do grupo da BD, que desce a cada nó. O nó em uso (se a equipa tiver sessão) fica com a linha animada;
+  // os outros ficam a verde-claro (alternativas prontas) ou tracejados se estiverem em baixo.
+  ...['api1','api2'].map(n=>linha(`M${cx(n)},${base(n)} V312 H380 V${BARRAMENTO}`,vivo(n)&&NOS_BD.some(vivo)?'ativa':'tracejada')),
+  ...[['galera1',cx('galera1')],['galera3',cx('galera3')]].map(([g,x])=>linha(`M380,${BARRAMENTO} H${x}`,emUso===g&&vivo(g)?'ativa':NOS_BD.some(vivo)?'possivel':'tracejada')),
+  ...NOS_BD.map(g=>linha(`M${cx(g)},${BARRAMENTO} V${topo(g)}`,emUso===g&&vivo(g)?'ativa':vivo(g)?'possivel':'tracejada')),
   ...[['galera1','galera2',426],['galera2','galera3',426],['galera1','galera3',440]].map(([a,b,f])=>linha(arco(a,b,f),'rep '+(vivo(a)&&vivo(b)?'ativa':'tracejada'))),
  ].join('');
  const grupos=GRUPOS.map(g=>`<g class="grupo ${g.classe||''}"><rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}"/><text x="${g.centro?g.x+g.w/2:g.x+14}" y="${g.y+g.h-9}" text-anchor="${g.centro?'middle':'start'}">${g.titulo}</text></g>`).join('');
