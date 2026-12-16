@@ -6,8 +6,10 @@ class Item
 {
     use ItemRegistos;
     use ItemGestao;
-
     use ItemConsultas;
+    use ItemCatalogo;
+    use ItemSugestoes;
+    use ItemConsultasEquipa;
 
     private PDO $pdo;
 

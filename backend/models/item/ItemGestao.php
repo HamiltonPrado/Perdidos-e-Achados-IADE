@@ -171,12 +171,17 @@ trait ItemGestao
         return $consulta->rowCount() === 1;
     }
 
+    // Campos que só dizem respeito à receção (onde está guardado, notas, quem o trouxe):
+    // mudá-los não altera o objeto em si, por isso não cria uma versão nova nem chama a IA.
+    private const CAMPOS_STOCK = ['localizacao_stock', 'observacoes_internas', 'entregue_por'];
+
+    // Guarda a edição feita pela equipa (dentro de uma transação). Só grava o que mudou.
+    // Devolve um resumo para o controller: se mudou, a versão antes e depois, se a pergunta
+    // secreta mudou e se a IA tem de voltar a analisar o artigo.
     public function atualizarPelaEquipa(int $id, array $dados): array
     {
         if (!$this->pdo->inTransaction()) {
-            throw new LogicException(
-                'A edição do artigo exige uma transação.'
-            );
+            throw new LogicException('A edição do artigo exige uma transação.');
         }
 
         $atual = $this->procurarParaGestao($id, true);
@@ -186,74 +191,63 @@ trait ItemGestao
         }
 
         if ($atual['estado'] !== 'ativo') {
-            throw new DomainException(
-                'Só é possível editar artigos ativos.',
-                409
-            );
+            throw new DomainException('Só é possível editar artigos ativos.', 409);
         }
 
         $eAchado = $atual['tipo'] === 'found';
+        $eAchadoRecebido = $eAchado && $atual['estado_recepcao'] === 'na_recepcao';
 
-        $eAchadoRecebido =
-            $eAchado
-            && $atual['estado_recepcao'] === 'na_recepcao';
-
-        $camposStock = [
-            'localizacao_stock',
-            'observacoes_internas',
-            'entregue_por',
-        ];
-
-        if (
-            !$eAchadoRecebido
-            && array_intersect($camposStock, array_keys($dados))
-        ) {
-            throw new DomainException(
-                'Os dados de stock aplicam-se a achados já recebidos.',
-                409
-            );
+        if (!$eAchadoRecebido && array_intersect(self::CAMPOS_STOCK, array_keys($dados))) {
+            throw new DomainException('Os dados de stock aplicam-se a achados já recebidos.', 409);
         }
 
-        $campos = [
-            'titulo',
-            'descricao',
-            'category_id',
-            'location_id',
-            'data_ocorrencia',
+        // Só os campos permitidos para este tipo; os que não vieram no pedido ficam como estão.
+        $novos = array_intersect_key($dados, array_flip(self::camposEditaveis($eAchado)));
+        $novos['ponto_recolha_id'] = $eAchadoRecebido ? $dados['ponto_recolha_id'] : null;
+
+        $alteracoes = self::alteracoes($atual, $novos);
+        $mudouVersao = array_diff(array_keys($alteracoes), self::CAMPOS_STOCK) !== [];
+
+        $versaoAnterior = (int) $atual['versao'];
+
+        $resultado = [
+            'alterado' => $alteracoes !== [],
+            'versao_anterior' => $versaoAnterior,
+            'versao' => $versaoAnterior + ($mudouVersao ? 1 : 0),
+            'versao_alterada' => $mudouVersao,
+            'pergunta_alterada' => array_key_exists('pergunta_secreta', $alteracoes),
+            'ia_estado' => $mudouVersao ? 'pendente' : $atual['ia_estado'],
+            'reagendar_ia' => $mudouVersao && ($atual['tipo'] === 'lost' || $eAchadoRecebido),
         ];
 
-        if ($eAchado) {
-            $campos = array_merge($campos, [
-                'pergunta_secreta',
-                'resposta_esperada',
-                'localizacao_stock',
-                'observacoes_internas',
-                'entregue_por',
-            ]);
+        if ($alteracoes !== []) {
+            $this->gravarAlteracoes($id, $alteracoes, $mudouVersao);
         }
 
-        // Mantém os valores guardados dos campos opcionais que não foram enviados.
-        $novos = array_intersect_key(
-            $dados,
-            array_flip($campos)
-        );
+        return $resultado;
+    }
 
-        $novos['ponto_recolha_id'] = $eAchadoRecebido
-            ? $dados['ponto_recolha_id']
-            : null;
+    private static function camposEditaveis(bool $eAchado): array
+    {
+        $campos = ['titulo', 'descricao', 'category_id', 'location_id', 'data_ocorrencia'];
 
+        return $eAchado
+            ? array_merge($campos, ['pergunta_secreta', 'resposta_esperada'], self::CAMPOS_STOCK)
+            : $campos;
+    }
+
+    // Compara os valores novos com os guardados e devolve só os que mudaram ([campo => valor]).
+    // Os IDs vêm da base de dados como texto: são convertidos para comparar números com números.
+    private static function alteracoes(array $atual, array $novos): array
+    {
         $alteracoes = [];
 
         foreach ($novos as $campo => $valor) {
             $anterior = $atual[$campo];
 
-            if (in_array(
-                $campo,
-                ['category_id', 'location_id', 'ponto_recolha_id'],
-                true
-            )) {
-                $anterior = $anterior === null ? null : (int) $anterior;
-                $valor = $valor === null ? null : (int) $valor;
+            if (in_array($campo, ['category_id', 'location_id', 'ponto_recolha_id'], true)) {
+                $anterior = inteiroOuNulo($anterior);
+                $valor = inteiroOuNulo($valor);
             }
 
             if ($anterior !== $valor) {
@@ -261,70 +255,36 @@ trait ItemGestao
             }
         }
 
-        // Se só mudar a localização de stock ou as notas internas,
-        // mantém o número da versão do artigo: o conteúdo analisado não mudou.
-        $mudouVersao = count(
-            array_diff(array_keys($alteracoes), $camposStock)
-        ) > 0;
+        return $alteracoes;
+    }
 
-        $versaoAnterior = (int) $atual['versao'];
-        $novaVersao = $versaoAnterior + ($mudouVersao ? 1 : 0);
-
-        $resultado = [
-            'alterado' => $alteracoes !== [],
-            'versao_anterior' => $versaoAnterior,
-            'versao' => $novaVersao,
-            'versao_alterada' => $mudouVersao,
-            'pergunta_alterada' => array_key_exists(
-                'pergunta_secreta',
-                $alteracoes
-            ),
-            'ia_estado' => $mudouVersao
-                ? 'pendente'
-                : $atual['ia_estado'],
-            'reagendar_ia' => $mudouVersao
-                && ($atual['tipo'] === 'lost' || $eAchadoRecebido),
-        ];
-
-        if ($alteracoes === []) {
-            return $resultado;
-        }
-
+    // UPDATE só das colunas que mudaram. Os nomes das colunas vêm da lista fixa de
+    // camposEditaveis(), nunca de quem envia o pedido. Uma versão nova volta a pôr a IA pendente.
+    private function gravarAlteracoes(int $id, array $alteracoes, bool $mudouVersao): void
+    {
         $atribuicoes = [];
         $parametros = ['id' => $id];
 
-        // Só altera as colunas permitidas na lista acima;
-        // os nomes das colunas não são escolhidos por quem envia o pedido.
         foreach ($alteracoes as $campo => $valor) {
             $atribuicoes[] = $campo . ' = :' . $campo;
             $parametros[$campo] = $valor;
         }
 
         if ($mudouVersao) {
-            $atribuicoes = array_merge($atribuicoes, [
-                'versao = versao + 1',
-                "ia_estado = 'pendente'",
-                'ia_erro = NULL',
-            ]);
+            $atribuicoes[] = 'versao = versao + 1';
+            $atribuicoes[] = "ia_estado = 'pendente'";
+            $atribuicoes[] = 'ia_erro = NULL';
         }
 
         $consulta = $this->pdo->prepare(
-            'UPDATE items
-         SET ' . implode(', ', $atribuicoes) . "
-         WHERE id = :id
-           AND estado = 'ativo'"
+            'UPDATE items SET ' . implode(', ', $atribuicoes) . " WHERE id = :id AND estado = 'ativo'"
         );
 
         $consulta->execute($parametros);
 
         if ($consulta->rowCount() !== 1) {
-            throw new DomainException(
-                'Não foi possível atualizar o artigo.',
-                409
-            );
+            throw new DomainException('Não foi possível atualizar o artigo.', 409);
         }
-
-        return $resultado;
     }
 
 }
