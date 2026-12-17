@@ -46,7 +46,11 @@ Precisa do Docker Desktop.
    Na primeira vez demora alguns minutos: o `galera1` cria o cluster e as tabelas a partir de `backend/database/perdidos_achados.sql`, e a imagem da IA descarrega o modelo.
 3. Abrir <https://localhost:8443> (site em HTTPS, pelo `nginx-front`; <http://localhost:8080> redireciona para lá). A API também responde diretamente em <http://127.0.0.1:8081/api/> (`nginx-api`, só para testes neste computador).
 
-   O certificado é gerado automaticamente na primeira vez (serviço `certificado`) e é autoassinado: o browser mostra um aviso na primeira visita. Para continuar, escolhe «Avançar» / «Visitar este site». A chave privada fica só no volume `certificados` e nunca vai para o GitHub.
+   O certificado é gerado automaticamente na primeira vez (serviço `certificado`), assinado por uma CA local que só vale para `localhost` e `127.0.0.1`. Para o browser não mostrar o aviso «A ligação não é privada», corre uma vez por computador (macOS; pede a password):
+   ```bash
+   sh docker/certificado/confiar.sh
+   ```
+   e volta a abrir o browser. No Windows, os dois comandos estão no início desse ficheiro. Sem isto o site funciona na mesma: no aviso, escolhe «Avançar» / «Visitar este site». As chaves privadas ficam só no volume `certificados` e nunca vão para o GitHub; a da CA é apagada logo depois de assinar.
 
 Ver o estado dos contentores: `docker compose ps`. Parar tudo: `docker compose down` (os dados ficam guardados nos volumes).
 
