@@ -342,6 +342,7 @@ function desenharMapa(){
  const linha=(d,cls)=>`<path class="aresta ${cls}" d="${d}"/>`;
  const fluxo=(a,b)=>vivo(a)&&vivo(b)?'ativa':'tracejada';
  const emUso=docker.cluster?.bd_em_uso, NOS_BD=['galera1','galera2','galera3'], BARRAMENTO=324;
+ const conhecido=!!(emUso&&POSICOES[emUso]), recebe=g=>conhecido?emUso===g:true;
  const linhas=[
   linha(`M${cx('browser')},${base('browser')} V82 H${cx('nginx-front')} V${topo('nginx-front')}`,fluxo('browser','nginx-front')),
   // O nginx-front passa /api/ ao nginx-api (linha horizontal entre os dois).
@@ -349,11 +350,13 @@ function desenharMapa(){
   ...['frontend1','frontend2'].map(n=>linha(cotovelo('nginx-front',n,180),fluxo('nginx-front',n))),
   ...['api1','api2'].map(n=>linha(cotovelo('nginx-api',n,180),fluxo('nginx-api',n))),
   // Cada api conhece os 3 nós (DB_HOST=galera1,galera2,galera3): as duas descem até um barramento por cima
-  // do grupo da BD, que desce a cada nó. O nó em uso (se a equipa tiver sessão) fica com a linha animada;
-  // os outros ficam a verde-claro (alternativas prontas) ou tracejados se estiverem em baixo.
+  // do grupo da BD, que desce a cada nó. Com a sessão da equipa sabe-se o nó em uso: só esse fica com a linha
+  // animada e os outros a verde-claro (alternativas prontas). Sem sessão não se sabe qual é (cada réplica da
+  // api fica no último nó que lhe funcionou), por isso o fluxo segue para todos os nós a funcionar.
+  // Nó em baixo: linha tracejada.
   ...['api1','api2'].map(n=>linha(`M${cx(n)},${base(n)} V312 H380 V${BARRAMENTO}`,vivo(n)&&NOS_BD.some(vivo)?'ativa':'tracejada')),
-  ...[['galera1',cx('galera1')],['galera3',cx('galera3')]].map(([g,x])=>linha(`M380,${BARRAMENTO} H${x}`,emUso===g&&vivo(g)?'ativa':NOS_BD.some(vivo)?'possivel':'tracejada')),
-  ...NOS_BD.map(g=>linha(`M${cx(g)},${BARRAMENTO} V${topo(g)}`,emUso===g&&vivo(g)?'ativa':vivo(g)?'possivel':'tracejada')),
+  ...[['galera1',cx('galera1')],['galera3',cx('galera3')]].map(([g,x])=>linha(`M380,${BARRAMENTO} H${x}`,vivo(g)&&recebe(g)?'ativa':NOS_BD.some(vivo)?'possivel':'tracejada')),
+  ...NOS_BD.map(g=>linha(`M${cx(g)},${BARRAMENTO} V${topo(g)}`,vivo(g)&&recebe(g)?'ativa':vivo(g)?'possivel':'tracejada')),
   ...[['galera1','galera2',426],['galera2','galera3',426],['galera1','galera3',440]].map(([a,b,f])=>linha(arco(a,b,f),'rep '+(vivo(a)&&vivo(b)?'ativa':'tracejada'))),
  ].join('');
  const grupos=GRUPOS.map(g=>`<g class="grupo ${g.classe||''}"><rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}"/><text x="${g.centro?g.x+g.w/2:g.x+14}" y="${g.y+g.h-9}" text-anchor="${g.centro?'middle':'start'}">${g.titulo}</text></g>`).join('');
