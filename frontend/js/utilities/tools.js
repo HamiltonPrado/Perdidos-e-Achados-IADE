@@ -8,13 +8,16 @@ function hora(data) {
 // O espaço passa a "T" para todos os browsers lerem como hora local (o Safari antigo recusa o espaço),
 // e um dia sem hora lê-se como dia local (new Date('2026-12-10') seria meia-noite UTC, que noutro
 // fuso horário pode cair no dia anterior). Uma data só com dia não tem hora: não se mostra «00:00».
+// Exatamente 00:00:00 também conta como «sem hora»: é assim que ficaram os objetos registados antes de
+// a base de dados guardar a hora (migração 2026-12-16_data_com_hora.sql).
 // Também aceita um Date ou um número (milissegundos), que algumas páginas já passam convertidos.
-const SO_DIA = /^\d{4}-\d{2}-\d{2}$/;
+const SO_DIA = /^(\d{4}-\d{2}-\d{2})(?:[ T]00:00(?::00)?)?$/;
 
 function lerData(texto) {
   if (texto instanceof Date || typeof texto === 'number') return { data: new Date(texto), temHora: true };
   const valor = String(texto ?? '');
-  if (SO_DIA.test(valor)) return { data: new Date(`${valor}T00:00`), temHora: false };
+  const soDia = valor.match(SO_DIA);
+  if (soDia) return { data: new Date(`${soDia[1]}T00:00`), temHora: false };
   return { data: new Date(valor.replace(' ', 'T')), temHora: true };
 }
 
