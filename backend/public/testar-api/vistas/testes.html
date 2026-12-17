@@ -10,8 +10,14 @@
   <button id="runAll" class="primary">Executar bateria principal</button>
 </div>
 <div class="alert">
-  Os cenários de escrita criam dados reais com o prefixo <strong>[LAB]</strong>. As entregas ficam no
-  histórico. Não há remoção automática nem alterações diretas à base de dados.
+  Os cenários de escrita criam dados reais com o prefixo <strong>[LAB]</strong>. No fim de cada cenário,
+  o contentor «controlo» apaga-os, com as reclamações, entregas e notificações ligadas (o registo de
+  auditoria fica).
+  <div class="space">
+    <label class="check-inline"
+      ><input type="checkbox" id="limparTestes" checked /> Apagar os registos de teste no fim de cada cenário</label
+    >
+  </div>
 </div>
 <div class="grid three" id="suiteCards"></div>
 <div class="card space">

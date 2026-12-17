@@ -265,3 +265,15 @@ input[type="password"] {
     display: none;
   }
 }
+.check-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 12px;
+}
+.check-inline input {
+  width: auto;
+  min-width: 0;
+  flex: none;
+}

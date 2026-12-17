@@ -1,13 +1,16 @@
 """Contentor «controlo»: painel de contentores do testar-api/ e árbitro do cluster Galera.
 
 Só desenvolvimento: só vê este projeto, só age em CONTROLO_SERVICOS e só faz 4 ações
-(parar, arrancar, crash, reiniciar), sempre com o cabeçalho X-Controlo: 1.
+(parar, arrancar, crash, reiniciar), sempre com o cabeçalho X-Controlo: 1. Também apaga os dados
+de teste que as suites do painel criaram («[LAB <execução>] …»), e nada mais.
 Árbitro: se 2 nós Galera caírem e o Docker confirmar que estão parados, reativa o cluster no que sobrou.
 Rotas (em /controlo/): GET /estado · GET /logs?servico=&linhas= · POST /acao {"servico", "acao"}
+                       · POST /limpar-testes {"execucao"}
 """
 import http.client
 import json
 import os
+import re
 import socket
 import struct
 import threading
@@ -127,6 +130,49 @@ def estado_galera(id_contentor):
             "ultima": int(valores.get("wsrep_last_committed", "-1") or -1)}
 
 
+# ---------- Limpeza dos dados de teste do painel ----------
+# As suites do testar-api criam objetos com o título «[LAB <execução>] …». No fim de cada suite o
+# painel pede para os apagar. Só aceita uma execução no formato das suites (data + id curto), por
+# isso nunca toca em objetos reais nem consegue injetar SQL.
+EXECUCAO_LAB = re.compile(r"^\d{8}-[a-z0-9]{1,13}$")
+
+
+def sql_limpar_testes(execucao):
+    """Apaga, numa transação, os objetos da execução e tudo o que depende deles (pela ordem das chaves estrangeiras)."""
+    itens = f"(SELECT id FROM items WHERE titulo LIKE '[LAB {execucao}]%')"
+    matches = f"(SELECT id FROM matches WHERE item_id IN {itens} OR matched_item_id IN {itens})"
+    reclamacoes = f"(SELECT id FROM reclamacoes WHERE item_achado_id IN {itens} OR item_perdido_id IN {itens} OR match_id IN {matches})"
+    return f"""
+START TRANSACTION;
+SELECT COUNT(*) INTO @apagados FROM items WHERE titulo LIKE '[LAB {execucao}]%';
+DELETE FROM notifications WHERE item_id IN {itens} OR match_id IN {matches} OR reclamacao_id IN {reclamacoes};
+DELETE FROM pedidos_levantamento WHERE item_achado_id IN {itens} OR item_perdido_id IN {itens} OR match_id IN {matches} OR reclamacao_id IN {reclamacoes};
+DELETE FROM devolucoes WHERE item_achado_id IN {itens} OR item_perdido_id IN {itens} OR match_id IN {matches};
+DELETE FROM reclamacoes WHERE item_achado_id IN {itens} OR item_perdido_id IN {itens} OR match_id IN {matches};
+DELETE FROM ia_jobs WHERE item_id IN {itens};
+DELETE FROM matches WHERE item_id IN {itens} OR matched_item_id IN {itens};
+DELETE FROM item_photos WHERE item_id IN {itens};
+DELETE FROM items WHERE titulo LIKE '[LAB {execucao}]%';
+COMMIT;
+SELECT 'apagados', @apagados;
+"""
+
+
+def limpar_testes(execucao):
+    """Corre a limpeza num nó Galera que esteja no cluster principal; devolve quantos objetos apagou."""
+    for no in NOS_GALERA:
+        alvo = contentores().get(no)
+        if not alvo or alvo["estado"] != "running" or not (estado_galera(alvo["id"]) or {}).get("primary"):
+            continue
+        saida = executar_em(alvo["id"], 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -u root -N "$MARIADB_DATABASE" -e "'
+                            + sql_limpar_testes(execucao) + '"')
+        for linha in saida.splitlines():
+            if linha.startswith("apagados\t"):
+                return int(linha.split("\t", 1)[1] or 0)
+        raise RuntimeError(f"O {no} não confirmou a limpeza (ver os logs dele).")
+    raise RuntimeError("Nenhum nó da base de dados está no cluster principal.")
+
+
 def arbitro():
     sem_maioria_desde = None
     while True:
@@ -191,7 +237,8 @@ class Pedido(BaseHTTPRequestHandler):
         self.responder(200, {"estado": "ok", "projeto": PROJETO, "servicos": servicos, "permitidos": PERMITIDOS, "arbitro": ARBITRO})
 
     def do_POST(self):
-        if self.path.rstrip("/") != "/acao":
+        rota = self.path.rstrip("/")
+        if rota not in ("/acao", "/limpar-testes"):
             return self.responder(404, {"erro": "Rota não encontrada."})
         if self.headers.get("X-Controlo") != "1":
             return self.responder(403, {"erro": "Falta o cabeçalho X-Controlo."})
@@ -200,6 +247,8 @@ class Pedido(BaseHTTPRequestHandler):
             pedido = json.loads(self.rfile.read(tamanho) or b"{}")
         except (ValueError, json.JSONDecodeError):
             return self.responder(400, {"erro": "JSON inválido."})
+        if rota == "/limpar-testes":
+            return self.limpar(pedido)
 
         servico, acao = pedido.get("servico"), pedido.get("acao")
         if servico not in PERMITIDOS:
@@ -226,6 +275,18 @@ class Pedido(BaseHTTPRequestHandler):
             return self.responder(200, {"estado": "ok", "servico": servico, "acao": acao, "mensagem": mensagem})
         erro = dados.get("message") if isinstance(dados, dict) else str(dados)
         return self.responder(409, {"erro": f"O Docker recusou: {erro}"})
+
+    # POST /limpar-testes {"execucao": "20261217-abc123"} — apaga os dados de teste dessa execução.
+    def limpar(self, pedido):
+        execucao = str(pedido.get("execucao", ""))
+        if not EXECUCAO_LAB.match(execucao):
+            return self.responder(400, {"erro": "Execução inválida (esperado AAAAMMDD-id, como nas suites)."})
+        try:
+            apagados = limpar_testes(execucao)
+        except Exception as erro:
+            return self.responder(502, {"erro": str(erro)})
+        print(f"[controlo] dados de teste {execucao}: {apagados} objeto(s) apagado(s)", flush=True)
+        self.responder(200, {"estado": "ok", "execucao": execucao, "objetos": apagados})
 
     # GET /logs?servico=api1&linhas=200 — só lê; qualquer serviço deste projeto.
     def logs(self, parametros):

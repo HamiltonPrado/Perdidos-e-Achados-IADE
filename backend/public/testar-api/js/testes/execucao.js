@@ -12,6 +12,7 @@ import {
   updateCounts,
   vars,
 } from '../comum.js';
+import { urlControlo } from '../docker.js';
 import { showResponse } from '../explorador.js';
 import { suiteFns } from './suites.js';
 
@@ -125,6 +126,38 @@ function busy(value) {
     $(id).disabled = value;
 }
 
+// No fim de cada cenário, apaga o que ele criou (objetos «[LAB <execução>] …» e o que depende deles)
+// através do contentor «controlo». Com a caixa desligada, ou sem o controlo, os registos ficam.
+async function registosDeTeste(ctx) {
+  const lista = ctx.created.map((x) => x.tipo + ' #' + x.id).join(' · ');
+  if (!$('limparTestes').checked) {
+    addCheck('info', 'Registos de teste · ' + ctx.run, lista + '. Mantidos na base de dados.');
+    return;
+  }
+  try {
+    const res = await fetch(urlControlo('/controlo/limpar-testes'), {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', 'X-Controlo': '1' },
+      body: JSON.stringify({ execucao: ctx.run }),
+    });
+    const d = await res.json().catch(() => ({ erro: 'HTTP ' + res.status }));
+    if (!res.ok) throw new Error(d.erro || 'HTTP ' + res.status);
+    addCheck(
+      'info',
+      'Registos de teste apagados · ' + ctx.run,
+      `${d.objetos} objeto(s) e o que dependia deles (${lista}).`,
+    );
+  } catch (e) {
+    const motivo = e.message === 'Failed to fetch' ? 'sem ligação ao contentor «controlo»' : e.message;
+    addCheck(
+      'info',
+      'Registos de teste · ' + ctx.run,
+      `${lista}. Não foram apagados (${motivo}): ficam na base de dados.`,
+    );
+  }
+}
+
 async function runSuites(ids) {
   if (state.busy) return;
   showView('tests');
@@ -154,19 +187,17 @@ async function runSuites(ids) {
           'Interrompidas porque uma condição necessária falhou.',
         );
       } finally {
-        if (ctx.created.length)
-          addCheck(
-            'info',
-            'Registos de teste · ' + ctx.run,
-            ctx.created.map((x) => x.tipo + ' #' + x.id).join(' · ') + '. Mantidos na base de dados.',
-          );
+        if (ctx.created.length) await registosDeTeste(ctx);
       }
       done++;
       $('progressFill').style.width = Math.round((done / ids.length) * 100) + '%';
     }
     $('runTitle').textContent = state.stopping ? 'Execução interrompida' : 'Execução terminada';
     $('runDetail').textContent =
-      'Consulta os resultados e exporta o relatório. Os registos já criados mantêm-se.';
+      'Consulta os resultados e exporta o relatório.' +
+      ($('limparTestes').checked
+        ? ' Os registos de teste foram apagados no fim de cada cenário.'
+        : ' Os registos de teste mantêm-se.');
   } catch (e) {
     if (!state.stopping) {
       addCheck('fail', 'Iniciar execução', e.message);
