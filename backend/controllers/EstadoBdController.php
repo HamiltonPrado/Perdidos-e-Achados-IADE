@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Estado da base de dados para a equipa e para o laboratório da API (testar-api.html):
+// Estado da base de dados para a equipa e para o laboratório da API (backend/public/testar-api/):
 // que nós existem, quais respondem, se estão sincronizados (Galera) e se têm os mesmos dados.
 class EstadoBdController
 {

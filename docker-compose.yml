@@ -273,7 +273,7 @@ services:
           memory: 128m
     logging: *logs
 
-  # Painel do testar-api.html (ver, parar e arrancar contentores) e árbitro do Galera. Só desenvolvimento.
+  # Painel testar-api/ (ver, parar e arrancar contentores) e árbitro do Galera. Só desenvolvimento.
   controlo:
     image: python:3.12-alpine
     restart: unless-stopped

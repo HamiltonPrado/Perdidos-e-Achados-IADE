@@ -1,0 +1,85 @@
+/* Ecrã «Testes»: cartões das suites, barra de progresso e lista de verificações. */
+
+.suite {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 216px;
+}
+.suite .number {
+  color: var(--green);
+  font: 12px var(--mono);
+}
+.suite p {
+  font-size: 12px;
+  flex: 1;
+}
+.suite button {
+  align-self: flex-start;
+}
+.suite-main {
+  background: #eaf2e4;
+  border-color: #d1dec7;
+}
+.suite .tag {
+  font-size: 10px;
+  color: var(--muted);
+}
+.progress-track {
+  height: 5px;
+  background: #e5ece2;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--green);
+  width: 0;
+  transition: width 0.3s;
+}
+.run-title {
+  font-weight: 700;
+}
+.run-detail {
+  font: 11px var(--mono);
+  color: var(--muted);
+  margin-top: 5px;
+}
+.checks {
+  display: grid;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.check {
+  background: #fff;
+  padding: 12px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.check .badge {
+  font-size: 11px;
+  font-weight: 800;
+  width: 48px;
+  flex-shrink: 0;
+}
+.check.pass .badge {
+  color: var(--green);
+}
+.check.fail .badge {
+  color: var(--red);
+}
+.check.skip .badge {
+  color: var(--amber);
+}
+.check .detail {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}

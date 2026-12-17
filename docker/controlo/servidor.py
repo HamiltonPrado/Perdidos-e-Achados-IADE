@@ -1,4 +1,4 @@
-"""Contentor «controlo»: painel de contentores do testar-api.html e árbitro do cluster Galera.
+"""Contentor «controlo»: painel de contentores do testar-api/ e árbitro do cluster Galera.
 
 Só desenvolvimento: só vê este projeto, só age em CONTROLO_SERVICOS e só faz 4 ações
 (parar, arrancar, crash, reiniciar), sempre com o cabeçalho X-Controlo: 1.

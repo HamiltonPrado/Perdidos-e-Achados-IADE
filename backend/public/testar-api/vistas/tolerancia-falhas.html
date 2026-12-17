@@ -1,0 +1,144 @@
+            <div class="hero">
+              <div>
+                <div class="eyebrow">Infraestrutura distribuída · tolerância a falhas</div>
+                <h1>Desliga um nó.<br />Vê o site aguentar.</h1>
+                <p>
+                  nginx, PHP e um cluster MariaDB Galera de 3 nós, em Docker. Vê o estado em tempo real, provoca uma
+                  falha num contentor e confirma que o serviço continua.
+                </p>
+              </div>
+            </div>
+            <div class="card login-equipa">
+              <div>
+                <label for="dkEmail">Conta da equipa</label
+                ><input id="dkEmail" autocomplete="off" value="admin@iade.pt" />
+              </div>
+              <div>
+                <label for="dkPassword">Palavra-passe</label
+                ><input id="dkPassword" type="password" autocomplete="off" />
+              </div>
+              <button id="dkLogin" class="primary">Entrar como equipa</button>
+              <p class="hint" style="flex-basis: 100%; margin: 0">
+                O estado dos nós da base de dados só é mostrado à equipa.
+              </p>
+            </div>
+            <div class="card">
+              <div class="row between">
+                <h2>01 / Mapa ao vivo</h2>
+                <div class="row">
+                  <label class="check-inline"><input type="checkbox" id="mapaAoVivo" /> Ao vivo (2 s)</label
+                  ><span class="pill" id="mapaPill">Parado</span>
+                </div>
+              </div>
+              <p class="hint">
+                Cada caixa é um contentor. Verde: a funcionar · amarelo: a arrancar ou sem maioria · vermelho: parado. A
+                linha animada é o caminho que os pedidos estão a seguir; as linhas entre os nós Galera são a replicação.
+                Com 3 nós, o cluster aguenta 1 em baixo; com 2 em baixo fica sem maioria e o site para (de propósito).
+              </p>
+              <div id="mapaAviso" class="alert hidden" style="margin: 16px 0 0"></div>
+              <div class="mapa-layout space">
+                <div class="mapa" id="mapa"></div>
+                <div>
+                  <div class="acoes" id="mapaAcoes"></div>
+                  <div class="eventos" id="mapaEventos"><span class="hint">Os acontecimentos aparecem aqui.</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="card space">
+              <div class="row between">
+                <h2>02 / Nós da base de dados</h2>
+                <div class="row">
+                  <label class="check-inline"><input type="checkbox" id="clusterAuto" /> Atualizar a cada 2 s</label
+                  ><button class="quiet" id="clusterRefresh">Atualizar agora</button>
+                </div>
+              </div>
+              <div id="clusterResumo" class="row space" style="gap: 8px"></div>
+              <div id="clusterNos" class="nodes space">
+                <p class="hint">Carrega em «Atualizar agora» para ler o estado de cada nó.</p>
+              </div>
+            </div>
+            <div class="grid two space">
+              <div class="card">
+                <div class="row between">
+                  <h2>03 / Teste de continuidade</h2>
+                  <span class="pill" id="contPill">Parado</span>
+                </div>
+                <p class="hint">
+                  Faz um pedido autenticado por segundo (<code>GET /api/me</code>, que lê e grava a sessão na base de
+                  dados). Inicia, desliga um nó no terminal e vê se aparece algum vermelho.
+                </p>
+                <div class="row space">
+                  <button id="contStart">Iniciar teste</button
+                  ><button class="quiet" id="contStop" disabled>Parar</button>
+                </div>
+                <div class="grid three space" style="gap: 10px">
+                  <div class="card stat"><span>Pedidos</span><strong id="contTotal">0</strong></div>
+                  <div class="card stat"><span>Falhas</span><strong id="contFalhas">0</strong></div>
+                  <div class="card stat"><span>Maior paragem</span><strong id="contParagem">0 s</strong></div>
+                </div>
+                <div
+                  id="contStrip"
+                  class="strip"
+                  aria-label="Resultado de cada pedido, do mais antigo para o mais recente"
+                ></div>
+                <p class="hint" id="contUltimo"></p>
+              </div>
+              <div class="card">
+                <h2>04 / Simular falhas (no terminal)</h2>
+                <p class="hint">
+                  Corre na pasta do projeto. Com 3 nós, o cluster aguenta 1 em baixo sem parar; um nó que volta recebe
+                  sozinho o que perdeu.
+                </p>
+                <div class="cmds" id="dockerCmds"></div>
+              </div>
+            </div>
+            <div class="card space">
+              <div class="row between">
+                <h2>05 / Logs dos contentores</h2>
+                <div class="row">
+                  <label class="check-inline"><input type="checkbox" id="logsAuto" /> Atualizar a cada 2 s</label
+                  ><button class="quiet" id="logsAtualizar">Atualizar agora</button>
+                </div>
+              </div>
+              <p class="hint">
+                O que cada contentor está a escrever: arranques, sincronização do Galera, pedidos ao site e erros. As
+                linhas mais recentes ficam no fim.
+              </p>
+              <div class="logs-filtros space">
+                <div>
+                  <label for="logsServico">Contentor</label
+                  ><select id="logsServico">
+                    <option value="galera1">galera1</option>
+                    <option value="galera2">galera2</option>
+                    <option value="galera3">galera3</option>
+                    <option value="api1">api1</option>
+                    <option value="api2">api2</option>
+                    <option value="frontend1">frontend1</option>
+                    <option value="frontend2">frontend2</option>
+                    <option value="nginx-front">nginx-front</option>
+                    <option value="nginx-api">nginx-api</option>
+                    <option value="controlo">controlo (árbitro)</option>
+                    <option value="autoheal">autoheal</option>
+                    <option value="backup">backup</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="logsLinhas">Linhas</label
+                  ><select id="logsLinhas">
+                    <option>50</option>
+                    <option selected>150</option>
+                    <option>500</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="logsFiltro">Filtrar texto</label
+                  ><input id="logsFiltro" placeholder="ex.: WSREP, error, POST" autocomplete="off" />
+                </div>
+                <label class="check-inline" style="align-self: end; padding-bottom: 12px"
+                  ><input type="checkbox" id="logsSemSaude" checked /> Esconder verificações de saúde</label
+                >
+              </div>
+              <pre id="logsCaixa" class="response logs-caixa space">
+Escolhe um contentor e carrega em «Atualizar agora».</pre>
+              <p class="hint" id="logsInfo"></p>
+            </div>

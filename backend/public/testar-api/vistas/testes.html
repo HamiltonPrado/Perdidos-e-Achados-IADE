@@ -1,0 +1,42 @@
+<div class="hero">
+  <div>
+    <div class="eyebrow">Verificação, sem adivinhar</div>
+    <h1>Um clique. Um percurso real.</h1>
+    <p>
+      Os cenários escrevem apenas nos registos que acabaram de criar. Os resultados mostram o que foi
+      comprovado e o que ficou por testar.
+    </p>
+  </div>
+  <button id="runAll" class="primary">Executar bateria principal</button>
+</div>
+<div class="alert">
+  Os cenários de escrita criam dados reais com o prefixo <strong>[LAB]</strong>. As entregas ficam no
+  histórico. Não há remoção automática nem alterações diretas à base de dados.
+</div>
+<div class="grid three" id="suiteCards"></div>
+<div class="card space">
+  <div class="row between">
+    <div>
+      <div class="run-title" id="runTitle">Pronto para começar</div>
+      <div class="run-detail" id="runDetail">Escolhe um cenário acima.</div>
+    </div>
+    <div class="row">
+      <button id="stopBtn" disabled class="danger">Parar</button
+      ><button id="exportBtn">Exportar relatório</button>
+    </div>
+  </div>
+  <div class="progress-track space"><div class="progress-fill" id="progressFill"></div></div>
+</div>
+<div class="section-title">
+  <h2>Verificações</h2>
+  <span id="checkSummary" class="hint">Ainda não executadas</span>
+</div>
+<div id="checks" class="empty">Os resultados aparecem aqui, à medida que a API responde.</div>
+<details>
+  <summary>O que ainda não pode ser automatizado só por HTTP?</summary>
+  <p>
+    A edição da pergunta e a reabertura de recusadas estão disponíveis no explorador, mas ainda não são
+    cobertas pela bateria principal. A fila de IA não tem uma rota de consulta neste painel. O cenário da IA
+    observa os artigos e as notificações; o worker tem de estar a executar.
+  </p>
+</details>

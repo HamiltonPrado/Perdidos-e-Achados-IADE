@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>IADE · Tolerância a falhas</title>
+    <link rel="stylesheet" href="css/fundacao.css" />
+    <link rel="stylesheet" href="css/layout.css" />
+    <link rel="stylesheet" href="css/componentes.css" />
+    <link rel="stylesheet" href="css/testes.css" />
+    <link rel="stylesheet" href="css/explorador.css" />
+    <link rel="stylesheet" href="css/tolerancia-falhas.css" />
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="side">
+        <div class="brand">iade<span> / lab</span></div>
+        <div class="brand-sub">PERDIDOS & ACHADOS</div>
+        <nav class="nav" aria-label="Navegação">
+          <button data-view="docker" class="active"><span>01</span> Tolerância a falhas</button
+          ><button type="button" class="nav-grupo" id="navApiBotao" aria-expanded="false" aria-controls="navApi">
+            <span aria-hidden="true">▸</span> Ferramentas da API
+          </button>
+          <div class="nav" id="navApi" hidden>
+            <button data-view="overview"><span>02</span> Ligação e contas</button
+            ><button data-view="tests"><span>03</span> Testes</button
+            ><button data-view="endpoints"><span>04</span> Endpoints</button
+            ><button data-view="history"><span>05</span> Histórico</button
+            ><button data-view="help"><span>06</span> Como usar</button>
+          </div>
+        </nav>
+        <div class="side-note">
+          <span id="connectionDot" class="live-dot"></span><span id="sideConnection">Por verificar</span><br />nginx ·
+          PHP · MariaDB Galera<br />Docker Compose, 3 nós.
+        </div>
+      </aside>
+      <div class="main">
+        <header class="top">
+          <small>Infraestrutura distribuída / Docker</small>
+          <div class="session">
+            <span class="pill" id="sessionPill">Sem sessão verificada</span
+            ><button class="quiet" id="logoutBtn">Sair</button>
+          </div>
+        </header>
+        <main>
+          <div id="environmentWarning" class="alert hidden"></div>
+          <section class="view active" id="view-docker" data-vista="vistas/tolerancia-falhas.html"></section>
+          <section class="view" id="view-overview" data-vista="vistas/ligacao-contas.html"></section>
+          <section class="view" id="view-tests" data-vista="vistas/testes.html"></section>
+          <section class="view" id="view-endpoints" data-vista="vistas/endpoints.html"></section>
+          <section class="view" id="view-history" data-vista="vistas/historico.html"></section>
+          <section class="view" id="view-help" data-vista="vistas/como-usar.html"></section>
+        </main>
+      </div>
+    </div>
+    <div id="toast" class="hidden" role="status"></div>
+  </body>
+</html>

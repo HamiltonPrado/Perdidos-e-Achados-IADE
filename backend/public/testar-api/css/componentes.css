@@ -1,0 +1,267 @@
+/* Peças usadas em vários ecrãs: botões, cartões, grelhas, formulários, etiquetas, avisos e caixa de resposta. */
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+  transition: 0.16s;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid #91c9b5;
+  outline-offset: 2px;
+}
+button {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 9px;
+  padding: 10px 15px;
+  font-weight: 650;
+}
+button:hover:not(:disabled) {
+  border-color: var(--green);
+  background: #f2f8ef;
+}
+.primary {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+.primary:hover:not(:disabled) {
+  background: var(--green);
+  color: #fff;
+}
+.danger {
+  color: var(--red);
+}
+.quiet {
+  padding: 6px 10px;
+  background: transparent;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 5px 10px;
+  font-size: 11px;
+  gap: 5px;
+  white-space: nowrap;
+}
+.pill.green {
+  color: #216145;
+  background: #ecf7e3;
+  border-color: #d7e9c8;
+}
+.pill.red {
+  color: var(--red);
+  background: #fff0ee;
+  border-color: #f2ceca;
+}
+.pill.amber {
+  color: var(--amber);
+  background: #fff7df;
+  border-color: #efe0b8;
+}
+.hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 25px;
+}
+.hero p {
+  max-width: 690px;
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 23px;
+}
+.grid {
+  display: grid;
+  gap: 18px;
+}
+.two {
+  grid-template-columns: 1fr 1fr;
+}
+.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+.four {
+  grid-template-columns: repeat(4, 1fr);
+}
+.stat {
+  padding: 18px 20px;
+}
+.stat strong {
+  font-size: 28px;
+  letter-spacing: -1px;
+  display: block;
+  margin-top: 8px;
+}
+.stat span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.stat:last-child {
+  background: #e9f0e5;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.between {
+  justify-content: space-between;
+}
+.space {
+  margin-top: 20px;
+}
+.label,
+label {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--muted);
+  display: block;
+  margin-bottom: 7px;
+}
+input,
+select,
+textarea {
+  border: 1px solid #d7e1d8;
+  background: #fcfdfa;
+  border-radius: 8px;
+  color: var(--ink);
+  padding: 10px 11px;
+  width: 100%;
+  min-width: 0;
+}
+input[type="checkbox"] {
+  width: auto;
+  accent-color: var(--green);
+}
+textarea {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.65;
+  resize: vertical;
+  tab-size: 2;
+}
+input[type="password"] {
+  font-family: var(--mono);
+}
+.fields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+}
+.fields .full {
+  grid-column: 1/-1;
+}
+.alert {
+  border: 1px solid #e7d8b8;
+  background: #fffaec;
+  padding: 14px 17px;
+  border-radius: 10px;
+  color: #805b13;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-bottom: 20px;
+}
+.alert.error {
+  background: #fff1ee;
+  border-color: #efc6bf;
+  color: #8f3830;
+}
+.alert.success {
+  background: #edf7e7;
+  border-color: #d3e6c9;
+  color: #2c673f;
+}
+.section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin: 27px 0 14px;
+}
+.section-title h2 {
+  margin: 0;
+}
+.empty {
+  padding: 34px;
+  text-align: center;
+  border: 1px dashed #cbd8cc;
+  border-radius: 12px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.response {
+  background: #142b26;
+  color: #c5e5c6;
+  border-radius: 10px;
+  padding: 17px;
+  font: 12px/1.7 var(--mono);
+  white-space: pre-wrap;
+  overflow: auto;
+  max-height: 420px;
+  margin: 0;
+}
+.response code {
+  font: inherit;
+}
+.help-grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: 1fr 1fr;
+}
+.help-grid li {
+  font-size: 13px;
+}
+.footer {
+  font-size: 11px;
+  color: #7d8e82;
+  margin-top: 30px;
+}
+@media (max-width: 1120px) {
+  .three {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 720px) {
+  .hero {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .two,
+  .three,
+  .help-grid {
+    grid-template-columns: 1fr;
+  }
+  .four {
+    grid-template-columns: 1fr 1fr;
+  }
+  .fields {
+    grid-template-columns: 1fr;
+  }
+  .card {
+    padding: 18px;
+  }
+  .hero .pill {
+    display: none;
+  }
+}

@@ -1,0 +1,70 @@
+<div class="hero">
+  <div>
+    <div class="eyebrow">Explorador da API</div>
+    <h1>Uma rota de cada vez.</h1>
+    <p>
+      Escolhe um endpoint, ajusta o pedido e executa. Os IDs dos cenários são preenchidos automaticamente
+      nas variáveis abaixo.
+    </p>
+  </div>
+</div>
+<details class="card" style="margin-bottom: 20px">
+  <summary>Variáveis dos pedidos · IDs e código</summary>
+  <div id="variableFields" class="vars space"></div>
+  <p class="hint">
+    As ações manuais usam estes IDs, mesmo que sejam registos antigos. Confirma o alvo antes de enviar uma
+    escrita.
+  </p>
+</details>
+<div class="toolbar">
+  <input
+    id="routeSearch"
+    placeholder="Pesquisar caminho, nome ou grupo…"
+    aria-label="Pesquisar endpoints"
+  /><select id="methodFilter" aria-label="Método">
+    <option value="">Todos os métodos</option>
+    <option>GET</option>
+    <option>POST</option>
+    <option>PUT</option>
+    <option>PATCH</option>
+    <option>DELETE</option></select
+  ><select id="groupFilter" aria-label="Grupo">
+    <option value="">Todos os grupos</option>
+  </select>
+</div>
+<div class="endpoint-layout">
+  <div class="endpoint-list" id="endpointList"></div>
+  <div class="card editor">
+    <div class="row between">
+      <h2 id="editorTitle">Seleciona um endpoint</h2>
+      <span class="pill" id="editorRole">—</span>
+    </div>
+    <div class="editor-path">
+      <span class="method" id="editorMethod">GET</span
+      ><input id="editorPath" aria-label="Caminho do pedido" spellcheck="false" />
+    </div>
+    <div id="editorNote" class="route-note"></div>
+    <label for="editorBody">JSON do pedido</label
+    ><textarea id="editorBody" rows="10" spellcheck="false"></textarea>
+    <div id="fileWrap" class="hidden space">
+      <label for="uploadFile">Fotografia · campo foto · JPEG ou PNG até 2 MB</label
+      ><input type="file" id="uploadFile" accept="image/jpeg,image/png" />
+      <p class="hint">Sem ficheiro selecionado, o painel envia um PNG de teste de 1 píxel.</p>
+    </div>
+    <div class="row space">
+      <label style="margin: 0"><input id="sendCsrf" type="checkbox" checked /> Enviar CSRF</label
+      ><span class="hint">O token é obtido no login.</span>
+    </div>
+    <div class="row space">
+      <button id="sendBtn" class="primary">Enviar pedido</button
+      ><select id="manualRole" style="width: auto" aria-label="Conta do pedido">
+        <option value="current">Sessão atual</option>
+        <option value="student">Entrar como aluno</option>
+        <option value="admin">Entrar como equipa</option>
+      </select>
+    </div>
+    <div id="responseMeta" class="response-meta">Nenhum pedido enviado.</div>
+    <pre id="responseBox" class="response">A resposta real da API aparecerá aqui.</pre>
+    <img id="responseImage" class="image-preview hidden" alt="Fotografia devolvida pela API" />
+  </div>
+</div>

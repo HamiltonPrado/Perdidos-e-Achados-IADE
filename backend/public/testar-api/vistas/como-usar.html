@@ -1,0 +1,84 @@
+<div class="hero">
+  <div>
+    <div class="eyebrow">Instala uma vez</div>
+    <h1>Depois, é abrir e testar.</h1>
+  </div>
+</div>
+<div class="help-grid">
+  <div class="card">
+    <h2>Como abrir no MAMP</h2>
+    <ol>
+      <li>O painel está na pasta <code>backend/public/testar-api/</code> (não precisa de ser copiado).</li>
+      <li>Inicia o Apache e o MySQL no MAMP.</li>
+      <li>
+        Abre <code>http://127.0.0.1/testar-api/</code> (no Docker: <code>https://localhost:8443/api/testar-api/</code>), usando a porta e o endereço habituais da tua
+        API.
+      </li>
+      <li>Preenche as duas contas e clica em <strong>Executar bateria principal</strong>.</li>
+    </ol>
+    <p class="hint">
+      Se a tua API usa localhost ou a porta 8888, usa esse mesmo domínio e porta no painel. Abrir o HTML por
+      duplo clique não partilha a origem da API.
+    </p>
+  </div>
+  <div class="card">
+    <h2>Como ler os resultados</h2>
+    <ul>
+      <li><strong>PASSOU:</strong> o código HTTP e as condições indicadas foram verificados.</li>
+      <li>
+        <strong>FALHOU:</strong> houve uma resposta inesperada ou os dados não correspondem ao esperado.
+      </li>
+      <li>
+        <strong>POR TESTAR:</strong> uma dependência falhou, a execução parou ou falta uma funcionalidade
+        necessária.
+      </li>
+    </ul>
+    <p class="hint">
+      Uma resposta 200, por si só, não valida o fluxo inteiro. O relatório guarda as verificações e os
+      pedidos separados.
+    </p>
+  </div>
+  <div class="card">
+    <h2>Sessão e permissões</h2>
+    <p>
+      Usa contas fictícias. O login devolve o token CSRF; os cookies são enviados pelo navegador. As ações
+      da equipa e do aluno são executadas sequencialmente, com um novo login quando necessário.
+    </p>
+    <p>
+      A API <code>/api/me</code> não devolve o CSRF no código partilhado. Ao recarregar o painel, volta a
+      entrar para executar escritas.
+    </p>
+    <p class="hint">
+      Um segundo aluno não está configurado. A separação entre dois alunos, concorrência, expiração e falhas
+      reais de infraestrutura não são comprovadas pela bateria principal.
+    </p>
+  </div>
+  <div class="card">
+    <h2>IA e dados de teste</h2>
+    <p>
+      O percurso de reclamação e entrega funciona sem esperar pela IA. Para testar correspondências e
+      notificações, inicia o worker e executa o cenário específico.
+    </p>
+    <p>
+      O painel usa a API pública e não consegue consultar a fila nem iniciar Python. Os objetos de teste
+      permanecem na base de dados; os IDs ficam disponíveis no relatório.
+    </p>
+    <p class="hint">
+      O reenvio de uma pergunta alterada requer primeiro a alteração pela equipa. Uma reclamação recusada só
+      permite nova resposta depois de a equipa a reabrir.
+    </p>
+  </div>
+</div>
+<div class="card space">
+  <h2>Se não ligar</h2>
+  <p>
+    <strong>Erro de rede / Load failed:</strong> verifica se abriste este HTML no mesmo domínio e porta do
+    backend. Confirma o MAMP e o endereço da API. O painel recusa origens diferentes porque o backend
+    partilhado não tem CORS configurado.
+  </p>
+  <p>
+    <strong>404:</strong> a rota pode ainda não estar no teu <code>api.php</code>.
+    <strong>500:</strong> consulta o log de PHP para verificar o erro. <strong>503:</strong> verifica a
+    ligação à base de dados. <strong>403 numa escrita:</strong> entra novamente para renovar o CSRF.
+  </p>
+</div>

@@ -1,0 +1,174 @@
+/* Ecrãs «Endpoints» e «Histórico»: lista de rotas, editor do pedido, resposta e histórico. */
+
+.toolbar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 17px;
+  flex-wrap: wrap;
+}
+.toolbar input {
+  flex: 1;
+  min-width: 190px;
+}
+.toolbar select {
+  max-width: 190px;
+}
+.endpoint-layout {
+  display: grid;
+  grid-template-columns: minmax(290px, 0.85fr) minmax(380px, 1.15fr);
+  gap: 18px;
+}
+.endpoint-list {
+  max-height: 720px;
+  overflow: auto;
+  padding-right: 5px;
+}
+.endpoint {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 10px;
+  padding: 12px 13px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+.endpoint:hover,
+.endpoint.selected {
+  border-color: var(--green);
+}
+.endpoint.selected {
+  box-shadow: inset 3px 0 var(--green);
+}
+.endpoint .desc {
+  font-size: 12px;
+  margin-bottom: 8px;
+  color: var(--muted);
+}
+.endpoint code {
+  font-size: 10px;
+  word-break: break-all;
+}
+.method {
+  font: 700 10px var(--mono);
+  display: inline-block;
+  min-width: 49px;
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: #edf4eb;
+  color: #28664b;
+}
+.method.POST {
+  background: #fff0d4;
+  color: #916009;
+}
+.method.PATCH,
+.method.PUT {
+  background: #eaf0ff;
+  color: #4d64a6;
+}
+.method.DELETE {
+  background: #ffeae6;
+  color: #b34736;
+}
+.endpoint .meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 10px;
+  color: #7c8e82;
+}
+.editor {
+  align-self: start;
+}
+.editor-path {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.editor-path input {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.response-meta {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 12px 0;
+}
+.logitem {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.logitem:last-child {
+  border-bottom: 0;
+}
+.logitem .topline {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.logitem .bottomline {
+  color: var(--muted);
+  font: 11px var(--mono);
+  margin-top: 7px;
+  overflow-wrap: anywhere;
+}
+.logs {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+}
+.vars {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.vars input {
+  font: 12px var(--mono);
+}
+.route-group {
+  font: 700 10px var(--mono);
+  letter-spacing: 1px;
+  color: var(--muted);
+  padding: 15px 2px 8px;
+}
+.error-text {
+  color: var(--red);
+}
+.image-preview {
+  max-width: 100%;
+  max-height: 220px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: repeating-conic-gradient(#eee 0% 25%, white 0% 50%) 50%/20px 20px;
+}
+.route-note {
+  font-size: 12px;
+  line-height: 1.7;
+  background: #f5f7f2;
+  border-radius: 8px;
+  padding: 11px;
+  margin: 12px 0;
+  color: var(--muted);
+}
+@media (max-width: 1120px) {
+  .endpoint-layout {
+    grid-template-columns: 1fr;
+  }
+  .endpoint-list {
+    max-height: 340px;
+  }
+  .vars {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .vars {
+    grid-template-columns: 1fr 1fr;
+  }
+  .endpoint-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
