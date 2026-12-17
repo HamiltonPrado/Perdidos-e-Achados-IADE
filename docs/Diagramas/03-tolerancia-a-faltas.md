@@ -36,4 +36,5 @@ utilizador não nota. A api e o frontend são independentes: uma falha num não 
 
 **Limitações (pontos únicos de falha):** cada nginx tem uma só instância: se o nginx-front cair, o site fica em
 baixo; se o nginx-api cair, a API fica em baixo (o autoheal reinicia-os; duas instâncias de cada exigiriam um IP
-partilhado, por exemplo com keepalived); tudo corre num só computador; sem HTTPS (acesso só local, 127.0.0.1).
+partilhado, por exemplo com keepalived); tudo corre num só computador; o certificado HTTPS é de uma CA local e só
+vale para `localhost` (para abrir o site noutro endereço seria preciso um domínio e um certificado público).
