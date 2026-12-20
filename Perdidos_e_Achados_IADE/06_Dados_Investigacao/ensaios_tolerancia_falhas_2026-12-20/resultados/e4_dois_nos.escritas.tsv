@@ -1,0 +1,718 @@
+0.000	1	galera1	9	
+0.105	1	galera1	2	
+0.206	1	galera1	1	
+0.311	1	galera1	1	
+0.415	1	galera1	1	
+0.516	1	galera1	1	
+0.616	1	galera1	2	
+0.722	1	galera1	2	
+0.825	1	galera1	1	
+0.925	1	galera1	1	
+1.025	1	galera1	3	
+1.127	1	galera1	3	
+1.232	1	galera1	1	
+1.332	1	galera1	1	
+1.433	1	galera1	3	
+1.538	1	galera1	1	
+1.643	1	galera1	1	
+1.744	1	galera1	1	
+1.849	1	galera1	1	
+1.949	1	galera1	1	
+2.053	1	galera1	1	
+2.153	1	galera1	3	
+2.258	1	galera1	3	
+2.359	1	galera1	1	
+2.459	1	galera1	1	
+2.561	1	galera1	1	
+2.664	1	galera1	1	
+2.765	1	galera1	1	
+2.867	1	galera1	2	
+2.968	1	galera1	1	
+3.070	1	galera1	1	
+3.170	1	galera1	3	
+3.272	1	galera1	1	
+3.373	1	galera1	1	
+3.476	1	galera1	1	
+3.578	1	galera1	3	
+3.679	1	galera1	1	
+3.779	1	galera1	1	
+3.882	1	galera1	1	
+3.984	1	galera1	1	
+4.086	1	galera1	1	
+4.191	1	galera1	1	
+4.296	1	galera1	1	
+4.396	1	galera1	3	
+4.497	1	galera1	1	
+4.600	1	galera1	1	
+4.705	1	galera1	3	
+4.809	1	galera1	1	
+4.915	1	galera1	2	
+5.016	0	galera2	0	OperationalError
+5.116	0	galera1	3018	OperationalError
+8.134	0	galera1	3029	OperationalError
+11.163	0	galera1	136	OperationalError
+11.299	0	galera1	23	OperationalError
+11.404	0	galera1	21	OperationalError
+11.509	0	galera1	19	OperationalError
+11.610	0	galera1	20	OperationalError
+11.715	0	galera1	22	OperationalError
+11.818	0	galera1	20	OperationalError
+11.921	0	galera1	19	OperationalError
+12.021	0	galera1	20	OperationalError
+12.122	0	galera1	29	OperationalError
+12.227	0	galera1	20	OperationalError
+12.327	0	galera1	32	OperationalError
+12.427	0	galera1	18	OperationalError
+12.529	0	galera1	19	OperationalError
+12.632	0	galera1	16	OperationalError
+12.733	0	galera1	17	OperationalError
+12.836	0	galera1	23	OperationalError
+12.939	0	galera1	18	OperationalError
+13.041	0	galera1	18	OperationalError
+13.143	0	galera1	18	OperationalError
+13.245	0	galera1	17	OperationalError
+13.349	0	galera1	18	OperationalError
+13.450	0	galera1	43	OperationalError
+13.555	0	galera1	17	OperationalError
+13.656	0	galera1	17	OperationalError
+13.761	0	galera1	25	OperationalError
+13.862	0	galera1	18	OperationalError
+13.966	0	galera1	25	OperationalError
+14.066	0	galera1	21	OperationalError
+14.171	0	galera1	22	OperationalError
+14.276	0	galera1	18	OperationalError
+14.378	0	galera1	17	OperationalError
+14.478	0	galera1	20	OperationalError
+14.578	0	galera1	19	OperationalError
+14.681	0	galera1	18	OperationalError
+14.781	0	galera1	18	OperationalError
+14.882	0	galera1	26	OperationalError
+14.982	0	galera1	18	OperationalError
+15.082	0	galera1	17	OperationalError
+15.187	0	galera1	18	OperationalError
+15.288	0	galera1	18	OperationalError
+15.393	0	galera1	19	OperationalError
+15.495	0	galera1	17	OperationalError
+15.599	0	galera1	20	OperationalError
+15.704	0	galera1	18	OperationalError
+15.806	0	galera1	52	OperationalError
+15.906	0	galera1	18	OperationalError
+16.011	0	galera1	17	OperationalError
+16.116	0	galera1	17	OperationalError
+16.221	0	galera1	16	OperationalError
+16.321	0	galera1	19	OperationalError
+16.426	0	galera1	16	OperationalError
+16.529	0	galera1	17	OperationalError
+16.632	0	galera1	17	OperationalError
+16.733	0	galera1	21	OperationalError
+16.834	0	galera1	17	OperationalError
+16.939	0	galera1	17	OperationalError
+17.040	0	galera1	17	OperationalError
+17.145	0	galera1	26	OperationalError
+17.246	0	galera1	17	OperationalError
+17.347	0	galera1	16	OperationalError
+17.447	0	galera1	17	OperationalError
+17.551	0	galera1	21	OperationalError
+17.656	0	galera1	17	OperationalError
+17.757	0	galera1	17	OperationalError
+17.862	0	galera1	27	OperationalError
+17.965	0	galera1	17	OperationalError
+18.066	0	galera1	17	OperationalError
+18.166	0	galera1	18	OperationalError
+18.268	0	galera1	26	OperationalError
+18.373	0	galera1	17	OperationalError
+18.477	0	galera1	20	OperationalError
+18.579	0	galera1	17	OperationalError
+18.682	0	galera1	18	OperationalError
+18.787	0	galera1	16	OperationalError
+18.887	0	galera1	16	OperationalError
+18.988	0	galera1	17	OperationalError
+19.093	0	galera1	17	OperationalError
+19.198	0	galera1	17	OperationalError
+19.298	0	galera1	18	OperationalError
+19.398	0	galera1	67	OperationalError
+19.499	0	galera1	17	OperationalError
+19.599	0	galera1	17	OperationalError
+19.700	0	galera1	28	OperationalError
+19.803	0	galera1	19	OperationalError
+19.908	0	galera1	17	OperationalError
+20.009	0	galera1	18	OperationalError
+20.113	0	galera1	16	OperationalError
+20.216	0	galera1	18	OperationalError
+20.316	0	galera1	18	OperationalError
+20.420	0	galera1	18	OperationalError
+20.525	0	galera1	18	OperationalError
+20.629	0	galera1	27	OperationalError
+20.729	0	galera1	17	OperationalError
+20.832	0	galera1	19	OperationalError
+20.937	0	galera1	17	OperationalError
+21.037	0	galera1	18	OperationalError
+21.140	0	galera1	16	OperationalError
+21.245	0	galera1	18	OperationalError
+21.348	0	galera1	17	OperationalError
+21.450	0	galera1	18	OperationalError
+21.550	0	galera1	18	OperationalError
+21.650	0	galera1	21	OperationalError
+21.753	0	galera1	18	OperationalError
+21.853	0	galera1	18	OperationalError
+21.958	0	galera1	21	OperationalError
+22.064	0	galera1	21	OperationalError
+22.165	0	galera1	17	OperationalError
+22.266	0	galera1	18	OperationalError
+22.366	0	galera1	17	OperationalError
+22.470	0	galera1	16	OperationalError
+22.572	0	galera1	16	OperationalError
+22.672	0	galera1	19	OperationalError
+22.777	0	galera1	18	OperationalError
+22.882	0	galera1	16	OperationalError
+22.982	0	galera1	17	OperationalError
+23.083	0	galera1	55	OperationalError
+23.184	0	galera1	19	OperationalError
+23.289	0	galera1	16	OperationalError
+23.389	0	galera1	19	OperationalError
+23.489	0	galera1	18	OperationalError
+23.590	0	galera1	19	OperationalError
+23.692	0	galera1	17	OperationalError
+23.794	0	galera1	18	OperationalError
+23.895	0	galera1	16	OperationalError
+23.997	0	galera1	19	OperationalError
+24.097	0	galera1	26	OperationalError
+24.197	0	galera1	20	OperationalError
+24.299	0	galera1	17	OperationalError
+24.400	0	galera1	29	OperationalError
+24.500	0	galera1	18	OperationalError
+24.605	0	galera1	19	OperationalError
+24.707	0	galera1	18	OperationalError
+24.808	0	galera1	18	OperationalError
+24.912	0	galera1	25	OperationalError
+25.014	0	galera1	16	OperationalError
+25.115	0	galera1	17	OperationalError
+25.221	0	galera1	22	OperationalError
+25.326	0	galera1	17	OperationalError
+25.431	0	galera1	16	OperationalError
+25.533	0	galera1	16	OperationalError
+25.633	0	galera1	18	OperationalError
+25.733	0	galera1	19	OperationalError
+25.836	0	galera1	17	OperationalError
+25.936	0	galera1	18	OperationalError
+26.037	0	galera1	18	OperationalError
+26.138	0	galera1	17	OperationalError
+26.239	0	galera1	16	OperationalError
+26.339	0	galera1	19	OperationalError
+26.444	0	galera1	18	OperationalError
+26.547	0	galera1	17	OperationalError
+26.648	0	galera1	52	OperationalError
+26.753	0	galera1	25	OperationalError
+26.853	0	galera1	17	OperationalError
+26.955	0	galera1	19	OperationalError
+27.057	0	galera1	18	OperationalError
+27.159	0	galera1	17	OperationalError
+27.261	0	galera1	18	OperationalError
+27.363	0	galera1	18	OperationalError
+27.466	0	galera1	18	OperationalError
+27.571	0	galera1	18	OperationalError
+27.673	0	galera1	17	OperationalError
+27.774	0	galera1	26	OperationalError
+27.879	0	galera1	17	OperationalError
+27.979	0	galera1	20	OperationalError
+28.080	0	galera1	17	OperationalError
+28.185	0	galera1	29	OperationalError
+28.289	0	galera1	17	OperationalError
+28.394	0	galera1	17	OperationalError
+28.495	0	galera1	18	OperationalError
+28.599	0	galera1	19	OperationalError
+28.704	0	galera1	17	OperationalError
+28.804	0	galera1	16	OperationalError
+28.907	0	galera1	17	OperationalError
+29.011	0	galera1	17	OperationalError
+29.115	0	galera1	18	OperationalError
+29.218	0	galera1	17	OperationalError
+29.318	0	galera1	28	OperationalError
+29.419	0	galera1	17	OperationalError
+29.524	0	galera1	18	OperationalError
+29.624	0	galera1	17	OperationalError
+29.724	0	galera1	22	OperationalError
+29.824	1	galera3	18	
+29.926	1	galera3	1	
+30.029	1	galera3	1	
+30.132	1	galera3	1	
+30.233	1	galera3	3	
+30.335	1	galera3	1	
+30.438	1	galera3	1	
+30.543	1	galera3	1	
+30.647	1	galera3	1	
+30.747	1	galera3	1	
+30.850	1	galera3	1	
+30.956	1	galera3	1	
+31.059	1	galera3	1	
+31.159	1	galera3	1	
+31.264	1	galera3	1	
+31.365	1	galera3	3	
+31.466	1	galera3	1	
+31.571	1	galera3	1	
+31.671	1	galera3	1	
+31.772	1	galera3	1	
+31.873	1	galera3	1	
+31.975	1	galera3	1	
+32.080	1	galera3	1	
+32.181	1	galera3	1	
+32.282	1	galera3	1	
+32.387	1	galera3	1	
+32.492	1	galera3	3	
+32.593	1	galera3	1	
+32.693	1	galera3	1	
+32.794	1	galera3	1	
+32.899	1	galera3	1	
+33.000	1	galera3	1	
+33.102	1	galera3	1	
+33.207	1	galera3	1	
+33.311	1	galera3	1	
+33.411	1	galera3	1	
+33.513	1	galera3	1	
+33.615	1	galera3	1	
+33.715	1	galera3	3	
+33.815	1	galera3	1	
+33.919	1	galera3	1	
+34.024	1	galera3	1	
+34.130	1	galera3	1	
+34.230	1	galera3	1	
+34.331	1	galera3	1	
+34.432	1	galera3	1	
+34.532	1	galera3	1	
+34.635	1	galera3	1	
+34.740	1	galera3	1	
+34.845	1	galera3	1	
+34.948	1	galera3	1	
+35.050	1	galera3	1	
+35.153	1	galera3	1	
+35.257	1	galera3	1	
+35.357	1	galera3	1	
+35.463	1	galera3	1	
+35.565	1	galera3	1	
+35.670	1	galera3	1	
+35.771	1	galera3	1	
+35.873	1	galera3	1	
+35.976	1	galera3	3	
+36.081	1	galera3	1	
+36.182	1	galera3	1	
+36.282	1	galera3	1	
+36.383	1	galera3	1	
+36.488	1	galera3	1	
+36.588	1	galera3	1	
+36.691	1	galera3	1	
+36.795	1	galera3	1	
+36.900	1	galera3	1	
+37.000	1	galera3	1	
+37.103	1	galera3	1	
+37.208	1	galera3	1	
+37.308	1	galera3	1	
+37.413	1	galera3	1	
+37.515	1	galera3	1	
+37.615	1	galera3	1	
+37.715	1	galera3	1	
+37.815	1	galera3	1	
+37.918	1	galera3	1	
+38.018	1	galera3	1	
+38.123	1	galera3	1	
+38.224	1	galera3	1	
+38.327	1	galera3	1	
+38.430	1	galera3	1	
+38.532	1	galera3	1	
+38.636	1	galera3	1	
+38.737	1	galera3	1	
+38.842	1	galera3	1	
+38.947	1	galera3	1	
+39.047	1	galera3	1	
+39.150	1	galera3	2	
+39.251	1	galera3	1	
+39.351	1	galera3	1	
+39.456	1	galera3	1	
+39.561	1	galera3	1	
+39.664	1	galera3	1	
+39.764	1	galera3	1	
+39.865	1	galera3	1	
+39.970	1	galera3	1	
+40.070	1	galera3	1	
+40.175	1	galera3	1	
+40.277	1	galera3	1	
+40.382	1	galera3	1	
+40.483	1	galera3	4	
+40.583	1	galera3	1	
+40.683	1	galera3	1	
+40.784	1	galera3	1	
+40.886	1	galera3	1	
+40.986	1	galera3	1	
+41.086	1	galera3	1	
+41.191	1	galera3	1	
+41.293	1	galera3	1	
+41.394	1	galera3	3	
+41.498	1	galera3	1	
+41.603	1	galera3	1	
+41.707	1	galera3	1	
+41.811	1	galera3	1	
+41.911	1	galera3	1	
+42.014	1	galera3	1	
+42.115	1	galera3	1	
+42.218	1	galera3	1	
+42.318	1	galera3	1	
+42.422	1	galera3	1	
+42.522	1	galera3	3	
+42.627	1	galera3	1	
+42.729	1	galera3	1	
+42.832	1	galera3	1	
+42.932	1	galera3	1	
+43.033	1	galera3	1	
+43.137	1	galera3	1	
+43.238	1	galera3	1	
+43.343	1	galera3	1	
+43.448	1	galera3	1	
+43.549	1	galera3	1	
+43.649	1	galera3	1	
+43.753	1	galera3	1	
+43.858	1	galera3	1	
+43.958	1	galera3	1	
+44.063	1	galera3	1	
+44.165	1	galera3	1	
+44.267	1	galera3	1	
+44.368	1	galera3	1	
+44.472	1	galera3	1	
+44.573	1	galera3	1	
+44.674	1	galera3	0	
+44.774	1	galera3	1	
+44.875	1	galera3	3	
+44.980	1	galera3	1	
+45.081	1	galera3	1	
+45.181	1	galera3	1	
+45.286	1	galera3	1	
+45.391	1	galera3	1	
+45.493	1	galera3	1	
+45.593	1	galera3	1	
+45.697	1	galera3	1	
+45.798	1	galera3	1	
+45.899	1	galera3	1	
+46.000	1	galera3	3	
+46.103	1	galera3	1	
+46.208	1	galera3	1	
+46.309	1	galera3	1	
+46.409	1	galera3	1	
+46.514	1	galera3	1	
+46.616	1	galera3	1	
+46.718	1	galera3	1	
+46.822	1	galera3	1	
+46.922	1	galera3	1	
+47.027	1	galera3	1	
+47.130	1	galera3	1	
+47.232	1	galera3	3	
+47.332	1	galera3	1	
+47.436	1	galera3	1	
+47.541	1	galera3	1	
+47.641	1	galera3	1	
+47.743	1	galera3	1	
+47.849	1	galera3	1	
+47.949	1	galera3	1	
+48.049	1	galera3	1	
+48.150	1	galera3	1	
+48.253	1	galera3	1	
+48.357	1	galera3	3	
+48.459	1	galera3	1	
+48.562	1	galera3	1	
+48.662	1	galera3	1	
+48.764	1	galera3	1	
+48.864	1	galera3	1	
+48.966	1	galera3	2	
+49.067	1	galera3	1	
+49.170	1	galera3	1	
+49.270	1	galera3	1	
+49.374	1	galera3	3	
+49.480	1	galera3	1	
+49.582	1	galera3	1	
+49.682	1	galera3	1	
+49.782	1	galera3	1	
+49.882	1	galera3	1	
+49.983	1	galera3	1	
+50.083	1	galera3	1	
+50.187	1	galera3	1	
+50.291	1	galera3	1	
+50.392	1	galera3	1	
+50.497	1	galera3	3	
+50.598	1	galera3	1	
+50.698	1	galera3	1	
+50.798	1	galera3	1	
+50.899	1	galera3	1	
+51.001	1	galera3	1	
+51.103	1	galera3	1	
+51.206	1	galera3	1	
+51.311	1	galera3	507	
+51.818	1	galera3	1	
+51.919	1	galera3	1	
+52.020	1	galera3	1	
+52.120	1	galera3	1	
+52.220	1	galera3	1	
+52.320	1	galera3	1	
+52.421	1	galera3	1	
+52.526	1	galera3	1	
+52.629	1	galera3	1	
+52.731	1	galera3	1	
+52.832	1	galera3	1	
+52.932	1	galera3	499	
+53.431	1	galera3	1	
+53.531	1	galera3	1	
+53.636	1	galera3	1	
+53.736	1	galera3	1	
+53.836	1	galera3	1	
+53.937	1	galera3	1	
+54.039	1	galera3	1	
+54.144	1	galera3	1	
+54.244	1	galera3	1	
+54.345	1	galera3	1	
+54.447	1	galera3	1	
+54.548	1	galera3	1	
+54.648	1	galera3	1	
+54.749	1	galera3	1	
+54.854	1	galera3	1	
+54.958	1	galera3	1	
+55.058	1	galera3	1	
+55.158	1	galera3	1	
+55.263	1	galera3	1	
+55.365	1	galera3	1	
+55.465	1	galera3	1	
+55.566	1	galera3	1	
+55.666	1	galera3	1	
+55.770	1	galera3	1	
+55.870	1	galera3	1	
+55.973	1	galera3	1	
+56.078	1	galera3	3	
+56.180	1	galera3	1	
+56.281	1	galera3	1	
+56.381	1	galera3	1	
+56.485	1	galera3	1	
+56.590	1	galera3	1	
+56.690	1	galera3	1	
+56.795	1	galera3	1	
+56.895	1	galera3	1	
+56.997	1	galera3	1	
+57.097	1	galera3	1	
+57.198	1	galera3	3	
+57.299	1	galera3	1	
+57.399	1	galera3	1	
+57.504	1	galera3	1	
+57.604	1	galera3	1	
+57.709	1	galera3	1	
+57.810	1	galera3	1	
+57.915	1	galera3	1	
+58.015	1	galera3	1	
+58.116	1	galera3	1	
+58.216	1	galera3	1	
+58.320	1	galera3	1	
+58.420	1	galera3	1	
+58.524	1	galera3	2	
+58.625	1	galera3	1	
+58.726	1	galera3	36	
+58.826	1	galera3	1	
+58.927	1	galera3	1	
+59.027	1	galera3	3	
+59.132	1	galera3	1	
+59.236	1	galera3	3	
+59.341	1	galera3	3	
+59.442	1	galera3	4	
+59.547	1	galera3	1	
+59.648	1	galera3	1	
+59.748	1	galera3	1	
+59.848	1	galera3	1	
+59.949	1	galera3	1	
+60.054	1	galera3	1	
+60.154	1	galera3	1	
+60.256	1	galera3	1	
+60.361	1	galera3	1	
+60.465	1	galera3	1	
+60.565	1	galera3	3	
+60.670	1	galera3	1	
+60.775	1	galera3	1	
+60.877	1	galera3	1	
+60.981	1	galera3	1	
+61.086	1	galera3	1	
+61.187	1	galera3	1	
+61.288	1	galera3	1	
+61.393	1	galera3	2	
+61.498	1	galera3	1	
+61.598	1	galera3	1	
+61.700	1	galera3	1	
+61.805	1	galera3	3	
+61.910	1	galera3	1	
+62.015	1	galera3	1	
+62.115	1	galera3	1	
+62.220	1	galera3	1	
+62.325	1	galera3	1	
+62.425	1	galera3	1	
+62.525	1	galera3	1	
+62.630	1	galera3	1	
+62.731	1	galera3	3	
+62.833	1	galera3	1	
+62.933	1	galera3	3	
+63.038	1	galera3	1	
+63.143	1	galera3	1	
+63.243	1	galera3	1	
+63.344	1	galera3	1	
+63.447	1	galera3	1	
+63.548	1	galera3	1	
+63.649	1	galera3	1	
+63.750	1	galera3	1	
+63.855	1	galera3	3	
+63.955	1	galera3	1	
+64.057	1	galera3	3	
+64.162	1	galera3	1	
+64.265	1	galera3	1	
+64.370	1	galera3	1	
+64.470	1	galera3	1	
+64.571	1	galera3	1	
+64.672	1	galera3	1	
+64.778	1	galera3	1	
+64.879	1	galera3	1	
+64.979	1	galera3	3	
+65.081	1	galera3	1	
+65.185	1	galera3	1	
+65.286	1	galera3	6	
+65.391	1	galera3	1	
+65.496	1	galera3	1	
+65.601	1	galera3	1	
+65.701	1	galera3	1	
+65.801	1	galera3	1	
+65.906	1	galera3	1	
+66.012	1	galera3	1	
+66.112	1	galera3	1	
+66.213	1	galera3	5	
+66.314	1	galera3	2	
+66.420	1	galera3	1	
+66.520	1	galera3	1	
+66.624	1	galera3	1	
+66.729	1	galera3	1	
+66.831	1	galera3	3	
+66.932	1	galera3	1	
+67.037	1	galera3	1	
+67.138	1	galera3	1	
+67.241	1	galera3	1	
+67.344	1	galera3	1	
+67.445	1	galera3	1	
+67.545	1	galera3	1	
+67.647	1	galera3	1	
+67.748	1	galera3	1	
+67.849	1	galera3	1	
+67.952	1	galera3	3	
+68.052	1	galera3	1	
+68.152	1	galera3	1	
+68.253	1	galera3	1	
+68.353	1	galera3	1	
+68.453	1	galera3	1	
+68.553	1	galera3	1	
+68.658	1	galera3	1	
+68.764	1	galera3	1	
+68.864	1	galera3	1	
+68.965	1	galera3	1	
+69.070	1	galera3	1	
+69.175	1	galera3	1	
+69.277	1	galera3	3	
+69.378	1	galera3	2	
+69.478	1	galera3	1	
+69.580	1	galera3	1	
+69.681	1	galera3	1	
+69.782	1	galera3	1	
+69.887	1	galera3	1	
+69.992	1	galera3	1	
+70.093	1	galera3	1	
+70.194	1	galera3	1	
+70.295	1	galera3	1	
+70.398	1	galera3	1	
+70.503	1	galera3	1	
+70.604	1	galera3	1	
+70.707	1	galera3	1	
+70.812	1	galera3	3	
+70.917	1	galera3	1	
+71.018	1	galera3	1	
+71.119	1	galera3	1	
+71.224	1	galera3	1	
+71.329	1	galera3	1	
+71.429	1	galera3	3	
+71.532	1	galera3	1	
+71.633	1	galera3	6	
+71.734	1	galera3	1	
+71.834	1	galera3	1	
+71.935	1	galera3	1	
+72.040	1	galera3	1	
+72.145	1	galera3	1	
+72.246	1	galera3	1	
+72.347	1	galera3	1	
+72.447	1	galera3	4	
+72.548	1	galera3	1	
+72.649	1	galera3	1	
+72.752	1	galera3	3	
+72.857	1	galera3	1	
+72.960	1	galera3	1	
+73.063	1	galera3	1	
+73.165	1	galera3	1	
+73.267	1	galera3	6	
+73.367	1	galera3	1	
+73.471	1	galera3	1	
+73.571	1	galera3	1	
+73.671	1	galera3	1	
+73.773	1	galera3	1	
+73.874	1	galera3	3	
+73.974	1	galera3	1	
+74.075	1	galera3	1	
+74.180	1	galera3	1	
+74.284	1	galera3	1	
+74.384	1	galera3	1	
+74.489	1	galera3	1	
+74.594	1	galera3	1	
+74.697	1	galera3	1	
+74.797	1	galera3	1	
+74.898	1	galera3	1	
+74.998	1	galera3	1	
+75.099	1	galera3	1	
+75.200	1	galera3	1	
+75.304	1	galera3	1	
+75.409	1	galera3	1	
+75.514	1	galera3	1	
+75.614	1	galera3	1	
+75.716	1	galera3	2	
+75.821	1	galera3	1	
+75.922	1	galera3	1	
+76.023	1	galera3	1	
+76.123	1	galera3	3	
+76.224	1	galera3	3	
+76.328	1	galera3	1	
+76.429	1	galera3	1	
+76.529	1	galera3	1	
+76.634	1	galera3	1	
+76.739	1	galera3	1	
+76.839	1	galera3	1	
+76.940	1	galera3	1	
+77.045	1	galera3	1	
+77.150	1	galera3	1	
+77.250	1	galera3	1	
+77.351	1	galera3	3	
+77.456	1	galera3	1	
+77.561	1	galera3	1	
+77.661	1	galera3	1	
+77.762	1	galera3	1	
+77.863	1	galera3	1	
+77.965	1	galera3	1	
+78.065	1	galera3	1	
+78.165	1	galera3	1	
+78.270	1	galera3	1	
+78.373	1	galera3	3	
+78.474	1	galera3	1	
+78.575	1	galera3	1	
+78.675	1	galera3	1	
+78.777	1	galera3	1	
+78.877	1	galera3	1	
+78.977	1	galera3	1	
+79.081	1	galera3	1	
+79.186	1	galera3	1	
+79.287	1	galera3	1	
+79.388	1	galera3	2	
+79.488	1	galera3	3	
+79.590	1	galera3	1	
+79.690	1	galera3	1	
+79.794	1	galera3	1	
+79.896	1	galera3	1	
+79.996	1	galera3	1	

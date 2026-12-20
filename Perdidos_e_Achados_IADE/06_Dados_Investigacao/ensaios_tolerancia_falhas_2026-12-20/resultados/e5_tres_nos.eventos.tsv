@@ -1,0 +1,2 @@
+5	docker compose kill galera1 galera2 galera3
+12	docker compose start galera1 galera2 galera3

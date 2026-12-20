@@ -39,10 +39,10 @@ Perdidos e achados; Aplicação web; Sistemas distribuídos; Tolerância a falha
 - **Frontend:** HTML5, CSS3 e JavaScript (módulos ES, Fetch API); Canvas API para reduzir e converter as fotografias para JPEG antes do envio
 - **Backend:** PHP 8.4 (API REST em camadas: rotas, middleware, controllers, validators e models), servidor Apache, PDO
 - **Base de dados:** MariaDB 11.4 em cluster Galera de 3 nós (replicação síncrona, multi-primário), sessões e fotografias guardadas na base de dados
-- **Infraestrutura e distribuição:** Docker e Docker Compose (8 contentores); nginx 1.28 como proxy reverso e porta de entrada única; healthchecks e autoheal (reinício automático); árbitro do cluster e painel de controlo em Python 3.12; cópias de segurança automáticas com `mariadb-dump`
-- **Segurança:** palavras-passe com bcrypt (`password_hash`); sessões com cookie `HttpOnly` e `SameSite`; tokens CSRF; código de levantamento guardado como HMAC-SHA256; limite de tentativas de login; validação do conteúdo das fotografias
-- **Inteligência artificial:** Python 3 com sentence-transformers 6.2 (modelo `paraphrase-multilingual-MiniLM-L12-v2`, vetores de 384 dimensões e semelhança do cosseno); PyMySQL para o trabalhador de análise
-- **Testes:** painel de testes da API em HTML/JavaScript (bateria automática do percurso completo, mapa do cluster ao vivo, simulação de falhas e logs dos contentores); curl
+- **Infraestrutura e distribuição:** Docker e Docker Compose (14 serviços); nginx 1.28 como entrada única em HTTPS (`nginx-front`) e como balanceador da API (`nginx-api`); duas réplicas do frontend e duas da API; healthchecks e autoheal (reinício automático); árbitro do cluster e painel de controlo em Python 3.12; scripts shell de arranque, healthcheck, backup e certificado; cópias de segurança automáticas com `mariadb-dump`
+- **Segurança:** HTTPS (TLS 1.2 e 1.3) com certificado de uma CA local; palavras-passe com bcrypt (`password_hash`); sessões com cookie `Secure`, `HttpOnly` e `SameSite`; tokens CSRF; código de levantamento guardado como HMAC-SHA256; limite de tentativas de login; validação do conteúdo das fotografias; registo de auditoria só de acrescentar (triggers recusam alterações)
+- **Inteligência artificial:** Python 3.13 com sentence-transformers 6.2 e PyTorch (CPU); modelo `paraphrase-multilingual-MiniLM-L12-v2` afinado pelo grupo com 1456 exemplos (vetores de 384 dimensões e semelhança do cosseno); trabalhador com PyMySQL ligado por uma fila na base de dados
+- **Testes:** painel de testes da API em HTML/JavaScript (suites automáticas do percurso completo, mapa do cluster ao vivo, simulação de falhas e logs dos contentores); ensaios de tolerância a faltas com carga contínua (scripts em `06_Dados_Investigacao`); curl
 - **Ferramentas:** Git e GitHub; Mermaid (diagramas); DBeaver (gestão da base de dados); Visual Studio Code
 
 ## 10. Resumo curto

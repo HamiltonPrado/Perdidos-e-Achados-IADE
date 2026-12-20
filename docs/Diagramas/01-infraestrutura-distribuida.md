@@ -7,16 +7,22 @@ nginx-api (127.0.0.1:8081, só a API) e os três nós (3307–3309, para ferrame
 
 ```mermaid
 flowchart TB
-    U(["Browser · https://localhost:8443"]) -- "HTTPS (TLS 1.2/1.3)" --> NF["nginx-front<br/>porta de entrada · HTTPS"]
-    CERT["certificado<br/>gera o certificado no arranque"] -.-> NF
-    NF -- "/api/" --> NA["nginx-api<br/>balanceador da API · :8081"]
+    U(["Browser<br/>https://localhost:8443"]) -- "HTTPS (TLS 1.2 / 1.3)" --> NF["nginx-front<br/>porta de entrada"]
+    CERT["certificado<br/>criado no arranque"] -.-> NF
 
-    subgraph APP["Aplicação"]
+    subgraph SITE["Site"]
         direction LR
-        FE["frontend1 · frontend2<br/>nginx · site"]
-        API["api1 · api2<br/>PHP · API REST"]
-        IA["ia<br/>sugestões e avisos"]
-        FE ~~~ API ~~~ IA
+        FE1["frontend1"] ~~~ FE2["frontend2"]
+    end
+
+    subgraph REST["API REST · PHP"]
+        direction LR
+        A1["api1"] ~~~ A2["api2"]
+    end
+
+    subgraph APOIO["Apoio"]
+        direction LR
+        CT["controlo<br/>árbitro · painel"] ~~~ BK["backup"] ~~~ AH["autoheal"]
     end
 
     subgraph GAL["Cluster MariaDB Galera"]
@@ -24,30 +30,24 @@ flowchart TB
         G1[("galera1<br/>:3307")] <--> G2[("galera2<br/>:3308")] <--> G3[("galera3<br/>:3309")]
     end
 
-    subgraph APOIO["Apoio"]
-        direction LR
-        BK["backup"]
-        CT["controlo<br/>árbitro"]
-        AH["autoheal"]
-        BK ~~~ CT ~~~ AH
-    end
-
-    NF -- "/" --> FE
-    NA --> API
-    API --> GAL
-    IA --> GAL
+    NF -- "/" --> SITE
+    NF -- "/api/" --> NA["nginx-api<br/>balanceador · :8081"]
+    NF -- "/controlo/" --> APOIO
+    NA --> REST
+    REST --> GAL
+    IA["ia<br/>sugestões e avisos"] --> GAL
     APOIO -.-> GAL
-    NF -- "/controlo/" --> CT
 
     classDef entrada fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
     classDef app fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
     classDef dados fill:#fef3c7,stroke:#d97706,color:#78350f
     classDef apoio fill:#f3f4f6,stroke:#9ca3af,color:#374151
     class U,NF,NA entrada
-    class FE,API,IA app
+    class FE1,FE2,A1,A2,IA app
     class G1,G2,G3 dados
     class BK,CT,AH,CERT apoio
-    style APP fill:#f9fafb,stroke:#d1d5db,color:#374151
+    style SITE fill:#f9fafb,stroke:#d1d5db,color:#374151
+    style REST fill:#f9fafb,stroke:#d1d5db,color:#374151
     style GAL fill:#f9fafb,stroke:#d1d5db,color:#374151
     style APOIO fill:#f9fafb,stroke:#d1d5db,color:#374151
 ```

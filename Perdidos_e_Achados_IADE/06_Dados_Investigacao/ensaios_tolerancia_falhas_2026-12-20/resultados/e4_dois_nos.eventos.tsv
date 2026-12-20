@@ -1,0 +1,2 @@
+5	docker compose kill galera1 galera2
+50	docker compose start galera1 galera2

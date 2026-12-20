@@ -43,10 +43,12 @@ erDiagram
         int category_id FK
         int location_id FK
         int ponto_recolha_id FK
-        date data_ocorrencia
+        datetime data_ocorrencia
         enum estado "ativo, resolvido, devolvido, arquivado"
         enum estado_recepcao "por_entregar ou na_recepcao"
         varchar pergunta_secreta
+        varchar resposta_esperada
+        varchar entregue_por
         int recebido_por FK
         int versao
     }
@@ -129,6 +131,18 @@ erDiagram
         varchar email
         datetime falhou_em
     }
+    auditoria {
+        bigint id PK
+        datetime criado_em
+        int user_id "sem FK"
+        varchar email
+        varchar acao "login, entrega_manual, ..."
+        varchar alvo_tipo
+        int alvo_id
+        varchar ip
+        varchar servidor "api1 ou api2"
+        json detalhes
+    }
 ```
 
 ## Tabelas (15)
@@ -143,12 +157,15 @@ erDiagram
 | **pedidos_levantamento** | Códigos de levantamento: só o HMAC-SHA256 do código, válido 24 horas. |
 | **devolucoes** | Registo de cada entrega: quem recebeu, quem confirmou e onde. |
 | **notifications** | Avisos ao aluno (reclamação aprovada, recusada ou reaberta; correspondência da IA). |
-| **ia_jobs** | Fila de análises da IA (fase 2), com tentativas e reserva para um só trabalhador. |
+| **ia_jobs** | Fila de análises da IA, com o estado e o número de tentativas de cada pedido. |
 | **matches** | Sugestões da IA: par perdido/achado, nota de semelhança (0 a 1) e modelo usado. |
-| **sessions** | Sessões iniciadas (guardadas na BD, para valerem em qualquer réplica do web). |
+| **sessions** | Sessões iniciadas (guardadas na BD, para valerem em qualquer réplica da api). |
 | **tentativas_login** | Tentativas de login falhadas, para bloquear um email ao fim de 5 em 15 minutos. |
+| **auditoria** | Quem fez o quê, quando e de onde. Dois triggers impedem alterar ou apagar linhas. |
 
 ## Relações que o diagrama simplifica
+
+`auditoria.user_id` guarda o utilizador sem chave estrangeira, por isso a tabela aparece sem ligações.
 
 Para o diagrama ficar legível, algumas chaves estrangeiras secundárias não têm linha própria:
 

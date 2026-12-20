@@ -1,0 +1,2 @@
+5	docker compose kill frontend1
+20	docker compose start frontend1

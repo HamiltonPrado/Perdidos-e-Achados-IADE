@@ -11,7 +11,7 @@ Quem usa o sistema e o que pode fazer com ele. O diagrama está em [04-casos-de-
 |---|---|---|
 | **Aluno** | Principal | Estudante, docente ou colaborador do IADE que perde ou encontra um objeto. |
 | **Equipa da receção** | Principal | Guarda os objetos entregues, confirma quem é o dono e faz a devolução. |
-| **Modelo de IA** | Secundário (sistema) | Compara as descrições e sugere objetos parecidos. Fase 2: implementado, mas desligado nesta entrega. |
+| **Modelo de IA** | Secundário (sistema) | Compara os textos (título e descrição), sugere objetos parecidos e avisa o dono do perdido. |
 
 ## Casos de uso
 
@@ -31,11 +31,12 @@ Quem usa o sistema e o que pode fazer com ele. O diagrama está em [04-casos-de-
 | UC12 | Registar achado na receção | Equipa | Registar diretamente um objeto entregue ao balcão. |
 | UC13 | Decidir reclamação | Equipa | Aprovar, recusar ou reabrir uma reclamação. |
 | UC14 | Gerir objetos | Equipa | Editar e arquivar objetos e consultar o inventário. |
-| UC15 | Registar devolução | Equipa | Entregar o objeto ao dono. **Inclui** UC16. |
-| UC16 | Validar código de levantamento | Equipa | Confirmar o código apresentado ao balcão (o sistema só guarda o seu HMAC-SHA256). |
-| UC17 | Sugerir objetos parecidos | Modelo de IA | **Estende** UC4: depois de registar uma procura, mostra os achados mais parecidos. Fase 2. |
+| UC15 | Registar devolução | Equipa | Entregar o objeto ao dono, com o código de levantamento ou, sem código, procurando o aluno (entrega manual). |
+| UC16 | Validar código de levantamento | Equipa | **Estende** UC15: confirmar o código apresentado ao balcão (o sistema só guarda o seu HMAC-SHA256). |
+| UC17 | Sugerir objetos parecidos | Modelo de IA | **Estende** UC4: mostra ao aluno os achados mais parecidos com a sua procura. A equipa também vê, em cada achado, as procuras parecidas. |
+| UC18 | Ver notificações | Aluno | Avisos no sino: achado parecido encontrado pela IA e reclamação aprovada, recusada ou reaberta. |
 
 ## Relações
 
-- **«include»** (sempre acontece): reclamar inclui responder à pergunta secreta; confirmar a entrada inclui definir a pergunta secreta; registar a devolução inclui validar o código.
-- **«extend»** (acontece só em certas condições): a sugestão de objetos parecidos pela IA estende o registo de um objeto perdido, quando a IA está ligada.
+- **«include»** (sempre acontece): reclamar inclui responder à pergunta secreta; confirmar a entrada inclui definir a pergunta secreta.
+- **«extend»** (acontece só em certas condições): a sugestão da IA estende o registo de um objeto perdido, quando há um achado parecido; validar o código estende a devolução, quando o aluno traz código.

@@ -1,6 +1,6 @@
 # Contrato da API
 
-Este documento descreve as **43 rotas implementadas**, todas listadas numa tabela em `backend/routes/api.php`. Os caminhos já incluem `/api`. A origem depende da configuração do Apache; por exemplo, `http://localhost:8888`. A porta do frontend não define a porta do backend.
+Este documento descreve as **43 rotas implementadas**, todas listadas numa tabela em `backend/routes/api.php`. Os caminhos já incluem `/api`. Com o Docker, a origem é `https://localhost:8443`: o `nginx-front` serve o site e passa `/api/` ao `nginx-api`, que reparte os pedidos por `api1` e `api2`. A porta 8080 só redireciona para HTTPS. Para testes, o `nginx-api` também responde em `http://127.0.0.1:8081`.
 
 **Só a equipa com o papel `admin` confirma a receção, define a pergunta e a resposta esperada, decide reclamações e confirma entregas.** Quem encontra o objeto apenas o regista e entrega à equipa.
 
@@ -70,6 +70,7 @@ O backend atual não configura CORS. Uma interface noutra origem precisa de inte
 | --- | --- | --- | --- |
 | GET | `/api/health` | Público | Estado do PHP, sem abrir a BD |
 | GET | `/api/health/database` | Público | Verifica a ligação à BD |
+| GET | `/api/health/cluster` | Admin | Estado de cada nó da BD: se responde, se está sincronizado e se tem os mesmos dados |
 | POST | `/api/login` | Público | Inicia sessão e devolve `csrf_token`; 5 falhas em 15 min bloqueiam o email (429) |
 | GET | `/api/me` | Sessão | `utilizador` autenticado (inclui `foto`: endereço ou `null`) |
 | PATCH | `/api/me` | Sessão | Edita `nome` e a fotografia de perfil (`foto` ou `removerFoto=true`) |
@@ -86,11 +87,13 @@ O backend atual não configura CORS. Uma interface noutra origem precisa de inte
 | POST | `/api/items/lost` | Sessão | Cria um perdido do autor |
 | POST | `/api/items/found` | Sessão | Cria um achado `por_entregar` |
 | GET | `/api/items/mine` | Próprio | Lista `artigos` do autor |
-| GET | `/api/items/found` | Sessão | Lista achados ativos na receção |
+| GET | `/api/items/found` | Sessão | Lista achados ativos na receção, com pesquisa e filtros |
 | GET | `/api/items/{id}` | Sessão, conforme âmbito | Detalhe em `artigo` |
+| GET | `/api/items/{id}/matches` | Autor do perdido ou admin | Achados que a IA sugere para o perdido (`sugestoes`) |
 | PATCH | `/api/items/{id}/resolve` | Autor do perdido | Marca como resolvido |
 | GET | `/api/admin/items` | Admin | Inventário global em `artigos` |
 | GET | `/api/admin/items/{id}` | Admin | Detalhe com dados internos |
+| GET | `/api/admin/items/{id}/matches` | Admin | Procuras de alunos parecidas com o achado (`procuras`) |
 | POST | `/api/admin/items/found` | Admin | Cria achado já na receção |
 | PUT | `/api/admin/items/{id}` | Admin | Edita artigo ativo |
 | PATCH | `/api/admin/items/{id}/archive` | Admin | Arquiva artigo |
@@ -117,6 +120,7 @@ O autor pode adicionar/remover fotos dos seus perdidos ativos e dos seus achados
 | GET | `/api/admin/collection-requests/{codigo}` | Admin | Consulta código disponível |
 | POST | `/api/admin/collection-requests/{codigo}/confirm` | Admin | Confirma entrega e utiliza código |
 | POST | `/api/admin/items/{id}/return` | Admin | Regista devolução manual |
+| GET | `/api/admin/users` | Admin | Pesquisa alunos por nome ou email, para a devolução manual |
 | GET | `/api/admin/returns` | Admin | Histórico em `devolucoes` |
 | GET | `/api/admin/audit` | Admin | Registo de auditoria (ver abaixo) |
 
@@ -232,13 +236,30 @@ Resposta HTTP 201 do achado do aluno:
 }
 ```
 
-Em `POST /api/admin/items/found`, a equipa envia os campos básicos e também `ponto_recolha_id`, `pergunta_secreta` e `resposta_esperada`. O objeto entra diretamente na receção. O POST administrativo atual não guarda stock/observações; estes são preenchidos através da receção de um achado pendente ou da edição administrativa.
+Em `POST /api/admin/items/found`, a equipa envia os campos básicos e também `ponto_recolha_id`, `pergunta_secreta` e `resposta_esperada`. O objeto entra diretamente na receção. Pode também enviar `localizacao_stock`, `observacoes_internas` e `entregue_por`, que são opcionais.
 
-As listas de perdidos/achados aceitam `?pagina=1`: 20 artigos por página, página inteira entre 1 e 1000000. A resposta tem `estado`, `artigos` e `paginacao: {pagina, por_pagina}`. Pesquisa, categoria e local não são filtros implementados nestas rotas. A lista dos próprios artigos e o inventário administrativo não têm esta paginação.
+`GET /api/items/found` devolve 20 artigos por página, em `estado`, `artigos` e `paginacao: {pagina, por_pagina, total}`. Parâmetros opcionais (um valor inválido devolve 422):
+
+| Parâmetro | Regra |
+| --- | --- |
+| `pagina` | Inteiro entre 1 e 1000000; por omissão 1 |
+| `q` | Texto a procurar no título ou na descrição, até 100 caracteres |
+| `categoria` | ID da categoria |
+| `local` | ID do local |
+| `ordem` | `recentes` (por omissão) ou `antigos` |
+
+A lista dos próprios artigos e o inventário administrativo não têm esta paginação.
 
 Um utilizador autenticado pode consultar perdidos ativos e achados ativos já na receção. O autor e a equipa também consultam artigos fora desse catálogo dentro das suas permissões. O detalhe usa **`artigo`**; as respostas de criação usam **`item`**.
 
 A pergunta pode aparecer como `pergunta_secreta` para o aluno responder. **`resposta_esperada`, `localizacao_stock`, `observacoes_internas` e `entregue_por` não são expostas ao aluno nas respostas públicas.** O detalhe administrativo inclui os dados internos da equipa.
+
+### Sugestões da IA
+
+A análise corre em segundo plano, no contentor `ia`. Nas duas rotas, `ia_estado` indica se a análise ainda está `pendente`, se terminou (`analisado`) ou se falhou (`erro`), e cada resultado traz `score`, a pontuação de semelhança; os mais parecidos vêm primeiro.
+
+- `GET /api/items/{id}/matches`: `{id}` é um perdido. Devolve em `sugestoes` até 6 achados ativos na receção. Só o autor e a equipa têm acesso; para os outros a resposta é 404.
+- `GET /api/admin/items/{id}/matches`: `{id}` é um achado. Devolve em `procuras` até 10 perdidos ativos, com `aluno_id`, `aluno_nome`, `aluno_email` e `match_id`, para a receção avisar quem procura.
 
 ### Confirmar a entrada
 
@@ -338,7 +359,7 @@ A equipa consulta `GET /api/admin/collection-requests/{codigo}` e confirma prese
 
 A confirmação válida devolve 201, marca o pedido `utilizado`, regista a devolução, marca o achado e o perdido associado, se existir, como `devolvido`, e cancela outros códigos pendentes dos artigos entregues. Perdido e correspondência de IA associados são opcionais. A segunda utilização devolve 409. As alterações são executadas numa transação.
 
-Devolução manual: `POST /api/admin/items/{id}/return` exige `recebido_por`, identificador de uma conta ativa. `item_perdido_id` e `match_id` são opcionais; uma correspondência exige o perdido associado. Continua reservada à equipa e valida as associações antes de guardar. O histórico está em `GET /api/admin/returns`.
+Devolução manual: `POST /api/admin/items/{id}/return` exige `recebido_por`, identificador de uma conta ativa. `item_perdido_id` e `match_id` são opcionais; uma correspondência exige o perdido associado. Para encontrar a conta, `GET /api/admin/users?q=texto` (2 a 100 caracteres) devolve em `alunos` até 8 contas ativas de alunos, com `id`, `nome` e `email`. A devolução continua reservada à equipa e valida as associações antes de guardar. O histórico está em `GET /api/admin/returns`.
 
 ## Auditoria
 
@@ -399,4 +420,4 @@ Erros JSON usam `{"erro": "Mensagem"}`. Verifica o código HTTP antes de tratar 
 | 500 | Erro interno inesperado |
 | 503 | Falha reportada no acesso à BD ou na criação de sessão |
 
-Uma mensagem genérica de acesso à BD também pode resultar de SQL inválido. Consulta o log PHP para identificar a causa; não concluas apenas pela mensagem que o MySQL está desligado.
+Uma mensagem genérica de acesso à BD também pode resultar de SQL inválido. Consulta os logs da API (`docker compose logs api1 api2`) para identificar a causa; não concluas apenas pela mensagem que a base de dados está em baixo.

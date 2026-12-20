@@ -1,0 +1,2 @@
+5	docker compose kill api1
+20	docker compose start api1

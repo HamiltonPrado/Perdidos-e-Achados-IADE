@@ -1,0 +1,13 @@
+# Saída de: HF_HUB_OFFLINE=1 .venv-ai/bin/python comparar.py (pasta ia/), executado a 20/12/2026
+
+A) dados/teste.csv: 98 perdidos × 196 achados
+                                        original   afinado
+achado certo em 1.º lugar                  22/98     61/98
+sugestões certas (nota ≥ 0.65)             59/98     65/98
+sugestões erradas (nota ≥ 0.65)              728       155
+
+B) exemplos escritos à mão: 12 perdidos × 17 achados
+                                        original   afinado
+achado certo em 1.º lugar                  11/12     12/12
+sugestões certas (nota ≥ 0.65)             10/12     10/12
+sugestões erradas (nota ≥ 0.65)                3         0
