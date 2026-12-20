@@ -4,6 +4,7 @@
 |---|---|
 | `ensaios_tolerancia_falhas_2026-12-20/` | Ensaios de tolerância a faltas (E1–E5) feitos a 20/12/2026: scripts e resultados em bruto |
 | `avaliacao_ia/` | Avaliação do modelo de IA: dados de treino (`treino.csv`, 1456 exemplos), dados de teste (`teste.csv`) e comparação modelo original vs. afinado |
+| `entrevistas/` | Vídeos das entrevistas da 1.ª fase (`ENT-01` a `ENT-03`, MP4 1080p; não estão no GitHub por excederem 100 MB) |
 | `guiao-teste-utilizadores-ia.pdf` | Guião dos testes com utilizadores da IA (Milestone 3) |
 
 ## Ensaios de tolerância a faltas

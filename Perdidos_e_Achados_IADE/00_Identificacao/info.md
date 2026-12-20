@@ -28,9 +28,11 @@ Licenciatura em Engenharia Informática — IADE, Universidade Europeia
 - **Em todas as unidades curriculares:** Nathan Paulino Campos, André Miguel Guedelha Sabino
 
 ## 7. Estudantes participantes
-- Francisco Hamilton do Prado Baptista — n.º 20240788
-- Isimar Claúdio Agostinho Quixito — n.º 20242038
-- Vivandro Jorge Agostinho Kambanza — n.º 20241805
+| Nome completo | N.º de estudante | Curso | Ano curricular | Contacto institucional |
+|---|---|---|---|---|
+| Francisco Hamilton do Prado Baptista | 20240788 | Licenciatura em Engenharia Informática | 3.º ano | 20240788@iade.pt |
+| Isimar Claúdio Agostinho Quixito | 20242038 | Licenciatura em Engenharia Informática | 3.º ano | 20242038@iade.pt |
+| Vivandro Jorge Agostinho Kambanza | 20241805 | Licenciatura em Engenharia Informática | 3.º ano | 20241805@iade.pt |
 
 ## 8. Palavras-chave
 Perdidos e achados; Aplicação web; Sistemas distribuídos; Tolerância a falhas; Alta disponibilidade; Replicação síncrona; Quórum; Failover automático; Cluster MariaDB Galera; Contentores Docker; Proxy reverso; API REST; Segurança web; CSRF; HMAC-SHA256; Inteligência artificial; Processamento de linguagem natural; Semelhança semântica; Sentence-BERT
